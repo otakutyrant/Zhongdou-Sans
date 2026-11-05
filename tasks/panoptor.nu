@@ -162,6 +162,14 @@ def stop-panoptor [] {
     print "Zhongdou Sans Panoptor stopped."
 }
 
+# Show every subcommand's usage without accessing or changing session state.
+export def "nur panoptor" []: nothing -> string {
+    help commands
+    | where name =~ '^nur panoptor '
+    | each {|command| help $command.name }
+    | str join "\n\n"
+}
+
 # Validate the checked-in graph without starting its roles.
 export def "nur panoptor check" [--port: int] {
     let selected_port = $port | default (default-port)
