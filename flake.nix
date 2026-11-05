@@ -3,18 +3,20 @@
 
   inputs = {
     # Pin nixpkgs so Chromium, fontTools, fonts, and the PNG encoder stay stable.
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # Match dotfiles/flake.lock nixpkgs so identical packages share
+    # store paths. Keep this revision aligned when updating dotfiles. A direct
+    # pin avoids a dependency cycle with dotfiles, which consumes this flake.
+    nixpkgs.url = "github:NixOS/nixpkgs/cd4ea8d57de16f4810bc5f14207bac45fbf19f67";
 
-    # nu-lint is not packaged in nixpkgs yet, so pin its own flake alongside
-    # the rest of the development environment.
-    nu-lint.url = "git+https://codeberg.org/wvhulle/nu-lint";
+    # Share dotfiles' newer watcher and packaged Nushell linter.
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/02c087f3fe673c9e317f206a627cb6b910336dbe";
   };
 
   outputs =
     {
       self,
       nixpkgs,
-      nu-lint,
+      nixpkgs-unstable,
       ...
     }:
     let
@@ -45,7 +47,7 @@
         system:
         let
           pkgs = import nixpkgs { inherit system; };
-          python = pkgs.python3.withPackages (pythonPackages: [
+          python = pkgs.python314.withPackages (pythonPackages: [
             # fontTools uses Brotli when it writes the site's compact WOFF2 subsets.
             pythonPackages.brotli
             pythonPackages.fonttools
@@ -149,12 +151,12 @@
               pkgs.prettier
               # Process Compose hosts each worktree's headless Panoptor
               # session; Nur remains the public task and control interface.
-              pkgs.process-compose
+              nixpkgs-unstable.legacyPackages.${system}.process-compose
               pkgs.ruff
               # The public site embeds only the glyphs used by its inscription
               # and prose, but the build starts from the official SC face.
               pkgs.sarasa-gothic
-              nu-lint.packages.${system}.default
+              nixpkgs-unstable.legacyPackages.${system}.nu-lint
               nur
               python
             ];
