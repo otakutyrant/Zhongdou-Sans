@@ -16,14 +16,6 @@ discover the current validation, formatting, build, server, release, and
 Panoptor interfaces. Use the Nur-owned workflow when one exists instead of
 duplicating its commands.
 
-Run repository-controlled commands through Fence with the trusted policy at
-`../dotfiles/home/files/fence/maximum.jsonc`. After the development environment
-is loaded, use the flake-provided `fence-enter <command>` for non-interactive
-work or `fence-enter` for interactive Nushell. The launcher handles session and
-temporary-home differences while keeping policy ownership outside this
-repository. Do not replace the trusted policy with repository-local Fence
-settings.
-
 ## Source and generated artifacts
 
 - `fonts/variable/ZhudouSansVF.ttf` is the upstream input to the automated
