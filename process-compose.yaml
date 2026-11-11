@@ -27,8 +27,8 @@ processes:
         - path: fonts/variable
           include: ["*.ttf"]
         - path: .
-          include: ["pyproject.toml"]
-          exclude: ["build/**"]
+          include: ["pyproject.toml", "uv.lock", "nurfile"]
+          exclude: ["build/**", ".venv/**", ".direnv/**", ".git/**", "tools/tyrant_documentation/**", "tools/tyrant_domain_errors/**", "tools/tyrant_resource_ownership/**"]
 
   web_check:
     command: nur web check
@@ -44,7 +44,7 @@ processes:
           include: ["*.css"]
         - path: .
           include: ["biome.json"]
-          exclude: ["build/**"]
+          exclude: ["build/**", ".venv/**", ".direnv/**", ".git/**", "tools/tyrant_documentation/**", "tools/tyrant_domain_errors/**", "tools/tyrant_resource_ownership/**"]
 
   nushell_check:
     command: nur nu check
@@ -56,7 +56,7 @@ processes:
       paths:
         - path: .
           include: ["*.nu", "nurfile", ".nu-lint.toml"]
-          exclude: ["build/**"]
+          exclude: ["build/**", ".venv/**", ".direnv/**", ".git/**", "tools/tyrant_documentation/**", "tools/tyrant_domain_errors/**", "tools/tyrant_resource_ownership/**"]
 
   nix_check:
     command: nur nix validate
@@ -68,7 +68,7 @@ processes:
       paths:
         - path: .
           include: ["*.nix", "flake.lock"]
-          exclude: ["build/**"]
+          exclude: ["build/**", ".venv/**", ".direnv/**", ".git/**", "tools/tyrant_documentation/**", "tools/tyrant_domain_errors/**", "tools/tyrant_resource_ownership/**"]
 
   site:
     command: "nur site preview --port ${PANOPTOR_SITE_PORT}"
@@ -93,6 +93,6 @@ processes:
         - path: site
           include: ["*.html", "*.js", "*.css", "*.svg", "*.txt"]
         - path: tools
-          include: ["build_site.py"]
+          include: ["build_site.py", "build_font.py"]
         - path: fonts/variable
           include: ["*.ttf"]

@@ -15,7 +15,9 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables import otTables
 from fontTools.ttLib.tables.TupleVariation import TupleVariation
-from fontTools.varLib.iup import iup_delta
+
+# The wheel supplies this callable through a compiled extension that Pylint cannot inspect.
+from fontTools.varLib.iup import iup_delta  # pylint: disable=no-name-in-module
 
 FONT_VERSION = "3.001"
 
@@ -363,6 +365,8 @@ def translate_variable_glyph_once(
             (x + tuple_dx, y) if index < outline_length else (x, y)
             for index, (x, y) in enumerate(deltas)
         ]
+        # The compiled IUP backend returns floats; gvar encoding requires integer deltas.
+        variation.roundDeltas()
 
     translate_glyph(font, glyph_name, dx, 0)
 
@@ -644,6 +648,7 @@ def build_font(input_path: Path, output_path: Path) -> None:
 
 
 def main() -> None:
+    """Transform the upstream binary into the validated derivative output font."""
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "input",

@@ -87,10 +87,12 @@ CENTERED_MARK_GLYPHS = (
 
 
 def fail(message: str) -> None:
+    """Reject a font QA invariant with its actionable diagnostic."""
     raise ValueError(message)
 
 
 def glyph_bounds(font: TTFont, glyph_name: str) -> tuple[int, int, int, int]:
+    """Return outline ink bounds independently of advance metrics."""
     glyph_set = font.getGlyphSet()
     pen = BoundsPen(glyph_set)
     glyph_set[glyph_name].draw(pen)
@@ -100,6 +102,7 @@ def glyph_bounds(font: TTFont, glyph_name: str) -> tuple[int, int, int, int]:
 
 
 def punctuation_codepoints(font: TTFont) -> tuple[int, ...]:
+    """Select encoded punctuation for exhaustive geometry and shaping checks."""
     return tuple(
         codepoint
         for codepoint in sorted(font.getBestCmap())
@@ -108,10 +111,12 @@ def punctuation_codepoints(font: TTFont) -> tuple[int, ...]:
 
 
 def close(actual: float, expected: float, tolerance: float = 2) -> bool:
+    """Compare a measured quantity with the allowed design-unit tolerance."""
     return abs(actual - expected) <= tolerance
 
 
 def validate_geometry(font_path: Path) -> tuple[int, ...]:
+    """Require intended metrics and centered outlines across variable-font extremes."""
     variable_font = TTFont(font_path, recalcTimestamp=False)
     codepoints = punctuation_codepoints(variable_font)
     if len(codepoints) != EXPECTED_PUNCTUATION_COUNT:
@@ -191,6 +196,7 @@ def shape(
     direction: str,
     features: str,
 ) -> list[dict[str, int | str]]:
+    """Run HarfBuzz with the requested language, direction, features, and weight."""
     result = subprocess.run(
         [
             hb_shape,
@@ -211,6 +217,7 @@ def shape(
 
 
 def validate_shaping(font_path: Path, codepoints: tuple[int, ...]) -> None:
+    """Check actual glyph selection and advances for every supported punctuation mark."""
     hb_shape = shutil.which("hb-shape")
     if hb_shape is None:
         fail("hb-shape is required; enter the project with `nix develop`")
@@ -259,6 +266,7 @@ def validate_shaping(font_path: Path, codepoints: tuple[int, ...]) -> None:
 
 
 def render_specimens(font_path: Path, output_dir: Path) -> None:
+    """Render horizontal and vertical QA images through the Cairo HarfBuzz renderer."""
     hb_view = shutil.which("hb-view")
     if hb_view is None:
         fail("hb-view is required; enter the project with `nix develop`")
@@ -286,6 +294,7 @@ def render_specimens(font_path: Path, output_dir: Path) -> None:
 
 
 def main() -> None:
+    """Validate the built font and optionally render specimens for visual inspection."""
     parser = argparse.ArgumentParser()
     parser.add_argument("font", type=Path)
     parser.add_argument("--render-dir", type=Path)

@@ -1,3 +1,6 @@
+/**
+  Build and validate the distributable font without a development Python environment.
+*/
 {
   lib,
   stdenvNoCC,
@@ -26,12 +29,14 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   strictDeps = true;
   nativeBuildInputs = [ python3Packages.fonttools ];
 
+  # no-bash-allow: Nix stdenv requires this font package phase to use its shell interface.
   buildPhase = ''
     runHook preBuild
     python tools/build_font.py fonts/variable/ZhudouSansVF.ttf ZhongdouSansVF.ttf
     runHook postBuild
   '';
 
+  # no-bash-allow: Nix stdenv requires this font package phase to use its shell interface.
   installPhase = ''
     runHook preInstall
     install -Dm444 ZhongdouSansVF.ttf "$out/share/fonts/truetype/ZhongdouSansVF.ttf"
@@ -39,6 +44,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   '';
 
   doInstallCheck = true;
+  # no-bash-allow: Nix stdenv requires this font package phase to use its shell interface.
   installCheckPhase = ''
     runHook preInstallCheck
     python tools/check_release.py "v${finalAttrs.version}" \

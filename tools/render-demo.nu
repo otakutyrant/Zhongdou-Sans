@@ -1,5 +1,13 @@
 #!/usr/bin/env nu
 
+# Preserve native diagnostics and fail before consuming an incomplete generated artifact.
+def checked [command: closure] {
+  let result = do $command | complete
+  if $result.stdout != "" { print --no-newline $result.stdout }
+  if $result.stderr != "" { print --stderr --no-newline $result.stderr }
+  if $result.exit_code != 0 { error make {msg: $"Render command failed with exit code ($result.exit_code)."} }
+}
+
 # Build the derivative font and render its committed README specimen.
 def main [--output-dir: path] {
   let project_root = (^git rev-parse --show-toplevel | str trim)
@@ -21,8 +29,8 @@ def main [--output-dir: path] {
   }
 
   mkdir $build_dir $destination
-  ^python ($project_root | path join "tools" "build_font.py") $input_font $output_font
-  ^nu ($project_root | path join "tools" "render-title.nu") --output-dir $destination
+  checked { ^uv run python ($project_root | path join "tools" "build_font.py") $input_font $output_font }
+  checked { ^nu ($project_root | path join "tools" "render-title.nu") --output-dir $destination }
 
   # A fresh profile prevents extensions and user preferences from affecting pixels.
   let chromium_profile = (^mktemp -d --tmpdir "zhongdou-demo.XXXXXX" | str trim)
@@ -47,14 +55,14 @@ def main [--output-dir: path] {
   ]
 
   try {
-    ^chromium ...$chromium_arguments $demo_url
+    checked { ^chromium ...$chromium_arguments $demo_url }
   } catch {|render_error|
     rm -r $chromium_profile
     error make { msg: $"Chromium could not render the demo: ($render_error.msg)" }
   }
 
   rm -r $chromium_profile
-  ^oxipng --opt max --strip safe --quiet $output_path
+  checked { ^oxipng --opt max --strip safe --quiet $output_path }
 
   print $"Rendered ($output_path)"
 }

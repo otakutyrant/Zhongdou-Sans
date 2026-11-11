@@ -1,11 +1,26 @@
+[project]
+name = "zhongdou-sans-development"
+version = "0.0.0"
+requires-python = ">=3.14,<3.15"
+dependencies = ["fonttools==4.61.1", "brotli==1.2.0"]
+
+[dependency-groups]
+dev = ["pylint==4.0.5", "pytest==9.0.3", "ruff", "basedpyright==1.39.3", "layerer", "pip-licenses"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+layerer = { git = "https://github.com/otakutyrant/layerer.git", rev = "c97794213dae2a2258f235d31f13701e5b971463", subdirectory = "python" }
+
 [tool.ruff]
 line-length = 100
-extend-exclude = ["build"]
+extend-exclude = ["build", "tools/tyrant_documentation", "tools/tyrant_domain_errors", "tools/tyrant_resource_ownership"]
 
 [tool.ruff.lint]
 select = ["B", "D", "E", "F", "I", "PERF", "PTH", "RUF", "SIM", "UP"]
 ignore = [
-  # The scripts are private command-line entrypoints rather than a published API.
+  # Pylint convention rules own file and public-declaration documentation.
   "D100",
   "D103",
 ]
@@ -23,13 +38,16 @@ line-ending = "lf"
 
 [tool.pylint.main]
 ignore-paths = ["^build/"]
-init-hook = "import sys; sys.path.append('.')"
-jobs = 0
+init-hook = "import sys; from pathlib import Path; sys.path.insert(0, str(Path.cwd()))"
+load-plugins = ["tools.tyrant_documentation.pylint", "tools.tyrant_domain_errors.pylint", "tools.tyrant_resource_ownership.pylint"]
+# This small source tree does not need multiprocessing or forkserver sockets.
+jobs = 1
 py-version = "3.14"
 
 [tool.pylint.messages_control]
+enable = ["require-file-doc", "require-empty-line-after-file-doc", "require-doc-for-public-api", "prefer-single-line-doc", "enforce-doc-tag-order", "require-line-comments", "no-direct-error-instantiation", "enforce-resource-owner-access", "invalid-resource-owner-config"]
 disable = [
-  # Ruff owns formatting, naming, import ordering, and docstring presence.
+  # Ruff owns formatting, naming, and import ordering; custom rules own documentation.
   "C",
   "duplicate-code",
   "fixme",
@@ -50,7 +68,7 @@ disable = [
 
 [tool.pyright]
 include = ["tools", "tests"]
-exclude = ["build"]
+exclude = ["build", "tools/tyrant_documentation", "tools/tyrant_domain_errors", "tools/tyrant_resource_ownership"]
 typeCheckingMode = "strict"
 reportMissingTypeStubs = false
 
@@ -58,3 +76,17 @@ reportMissingTypeStubs = false
 addopts = "-ra"
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.pylint.tyrant-doc-tag-order]
+tyrant-doc-tag-order = ["@remarks", "@param", "@returns", "@raises", "@layer"]
+
+[tool.pylint.tyrant-resource-ownership]
+tyrant-resource-root = "."
+tyrant-resource-owners = '[{"access":"shutil.copytree","allowedPaths":["tools/build_site.py"]},{"access":"shutil.rmtree","allowedPaths":["tools/build_site.py"]},{"access":"subprocess.run","allowedPaths":["tools/build_site.py","tools/check_punctuation.py"]}]'
+
+[tool.layerer]
+shared-modules = []
+cycles = true
+packages = [{ path = "tools", name = "tools" }]
+# These are installed tooling payloads, not application scripts in this graph.
+exclude = ["tools/tyrant_documentation", "tools/tyrant_domain_errors", "tools/tyrant_resource_ownership"]

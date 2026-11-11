@@ -3,6 +3,15 @@
 # nu-lint-ignore-file: dont_mix_different_effects, missing_output_type
 # nu-lint-ignore-file: print_and_return_data, unhandled_external_error
 
+def checked [command: closure] {
+    let result = do $command | complete
+    if $result.stdout != "" { print --no-newline $result.stdout }
+    if $result.stderr != "" { print --stderr --no-newline $result.stderr }
+    if $result.exit_code != 0 {
+        error make {msg: $"Command failed with exit code ($result.exit_code)."}
+    }
+}
+
 const PROJECT_ROOT = path self | path dirname
 const BUILD_SCRIPT = $PROJECT_ROOT | path join tools build_font.py
 const RELEASE_CHECK_SCRIPT = $PROJECT_ROOT | path join tools check_release.py
@@ -16,17 +25,87 @@ const BUILT_FONT = $PROJECT_ROOT | path join build ZhongdouSansVF.ttf
 const DEMO_PAGE = $PROJECT_ROOT | path join demo index.html
 
 def markdown-files [] {
-    ^git ls-files --cached --others --exclude-standard -- '*.md'
-    | lines
+    let result = ^git ls-files --cached --others --exclude-standard -- '*.md' | complete
+    if $result.exit_code != 0 { error make {msg: ($result.stderr | str trim)} }
+    $result.stdout | lines
     | where {|path| ($path | path exists) }
     | sort
     | uniq
 }
 
+# Install the locked Python runtime dependencies and development tools.
+export def "nur setup" [] {
+    let deploy_key = $env.LAYERER_DEPLOY_KEY? | default ""
+    if $deploy_key == "" {
+        if ($env.GITHUB_ACTIONS? | default "false") == "true" {
+            error make {msg: "Configure the read-only LAYERER_DEPLOY_KEY Actions secret before setup."}
+        }
+        checked { ^uv sync --frozen }
+        return
+    }
+
+    let created = ^mktemp --directory --tmpdir layerer-ci.XXXXXXXX | complete
+    if $created.exit_code != 0 { error make {msg: "Could not create a private dependency-install directory."} }
+    let directory = $created.stdout | str trim
+    let key_path = $directory | path join identity
+    let hosts_path = $PROJECT_ROOT | path join tasks github_known_hosts
+    try {
+        $deploy_key | save $key_path
+        checked { ^chmod 600 $key_path }
+        # Git parses GIT_SSH_COMMAND through its own shell interface; quote paths literally.
+        let quoted_key = "'" + ($key_path | str replace --all "'" "'\\''") + "'"
+        let quoted_hosts = "'" + ($hosts_path | str replace --all "'" "'\\''") + "'"
+        with-env {
+            GIT_SSH_COMMAND: $"ssh -i ($quoted_key) -o UserKnownHostsFile=($quoted_hosts) -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15"
+            GIT_CONFIG_COUNT: "1"
+            GIT_CONFIG_KEY_0: "url.ssh://git@github.com/otakutyrant/layerer.insteadOf"
+            GIT_CONFIG_VALUE_0: "https://github.com/otakutyrant/layerer"
+            GIT_TERMINAL_PROMPT: "0"
+        } {
+            hide-env LAYERER_DEPLOY_KEY
+            checked { ^uv sync --frozen }
+        }
+    } catch {
+        checked { ^rm -r -- $directory }
+        error make {msg: "Locked dependency installation failed; the temporary deploy key was removed."}
+    }
+    checked { ^rm -r -- $directory }
+}
+
+# Check required standalone tools and the installed project environment; never install.
+export def "nur doctor" [] {
+    for tool in [uv nu nur chromium hb-shape hb-view biome prettier process-compose] {
+        if (which $tool | is-empty) { error make {msg: $"Missing executable: ($tool)"} }
+    }
+    if not ($PROJECT_ROOT | path join .venv bin python | path exists) {
+        error make {msg: "Run nur setup to install the locked Python environment."}
+    }
+}
+
+# Validate script module layers and cycles through Layerer's native Python adapter.
+export def "nur python architecture" [] {
+    checked { ^uv run layerer check --config pyproject.toml }
+}
+
+# Check sh/Bash prohibitions, preserving narrowly justified Nix framework exceptions.
+export def "nur shell check" [] {
+    checked { ^nu tasks/no_bash.nu }
+}
+
+# Inventory resolved Python dependency licenses without changing the environment.
+export def "nur licenses" [] {
+    checked { ^uv run pip-licenses --summary }
+}
+
+# Run the explicit networked dependency audit outside normal validation.
+export def "nur vulnerabilities" [] {
+    checked { ^osv-scanner scan source --lockfile uv.lock }
+}
+
 # Build the derivative variable font consumed by every specimen and web task.
 export def "nur font build" [] {
     mkdir ($PROJECT_ROOT | path join build)
-    ^python $BUILD_SCRIPT $SOURCE_FONT $BUILT_FONT
+    checked { ^uv run python $BUILD_SCRIPT $SOURCE_FONT $BUILT_FONT }
 }
 
 # Preserve the original public task name for existing documentation and habits.
@@ -42,7 +121,7 @@ export def "nur demo preview" [] {
 
 # Regenerate every image committed under images/.
 export def "nur specimens render" [] {
-    ^nu $RENDER_DEMO_SCRIPT
+    checked { ^nu $RENDER_DEMO_SCRIPT }
 }
 
 # Preserve the original public rendering task as an alias.
@@ -53,7 +132,7 @@ export def "nur demo render" [] {
 # Rebuild only the README's light and dark title specimens.
 export def "nur title render" [] {
     nur font build
-    ^nu $RENDER_TITLE_SCRIPT
+    checked { ^nu $RENDER_TITLE_SCRIPT }
 }
 
 # Render to build/ and compare bytes so verification never edits tracked files.
@@ -62,7 +141,7 @@ export def "nur specimens check" [] {
     if ($output_dir | path exists) {
         rm -r $output_dir
     }
-    ^nu $RENDER_DEMO_SCRIPT --output-dir $output_dir
+    checked { ^nu $RENDER_DEMO_SCRIPT --output-dir $output_dir }
 
     for name in [demo.png Title.light.svg Title.dark.svg] {
         let expected = $PROJECT_ROOT | path join images $name
@@ -82,7 +161,7 @@ export def "nur specimens check" [] {
 export def "nur punctuation check" [] {
     nur font build
     let render_dir = $PROJECT_ROOT | path join build assessment punctuation
-    ^python $PUNCTUATION_CHECK_SCRIPT $BUILT_FONT --render-dir $render_dir
+    checked { ^uv run python $PUNCTUATION_CHECK_SCRIPT $BUILT_FONT --render-dir $render_dir }
 }
 
 # Build the public site and reduce both webfonts to the characters it uses.
@@ -93,13 +172,13 @@ export def "nur site build" [] {
         }
     }
 
-    ^python $BUILD_SITE_SCRIPT --project-root $PROJECT_ROOT --sarasa-ttc $env.SARASA_REGULAR_TTC
+    checked { ^uv run python $BUILD_SITE_SCRIPT --project-root $PROJECT_ROOT --sarasa-ttc $env.SARASA_REGULAR_TTC }
 }
 
 # Exercise actual Chromium layout and all interactive playground controls.
 export def "nur site check" [] {
     nur site build
-    ^nu $SITE_LAYOUT_CHECK_SCRIPT
+    checked { ^nu $SITE_LAYOUT_CHECK_SCRIPT }
 }
 
 # Preserve the more specific historic task name as an alias.
@@ -110,37 +189,37 @@ export def "nur site check-layout" [] {
 # Build and serve the GitHub Pages site locally.
 export def "nur site preview" [--port: int = 8000] {
     nur site build
-    ^python -m http.server $port --directory ($PROJECT_ROOT | path join build site)
+    ^uv run python -m http.server $port --bind 127.0.0.1 --directory ($PROJECT_ROOT | path join build site)
 }
 
 # Run Ruff's import, correctness, modernization, and style diagnostics.
 export def "nur python ruff" [] {
-    ^ruff check tools tests
+    checked { ^uv run ruff check tools tests }
 }
 
 # Run the independent Python diagnostics that complement Ruff.
 export def "nur python pylint" [] {
-    ^pylint tools tests
+    checked { ^uv run pylint tools/__init__.py tools/build_font.py tools/build_site.py tools/check_punctuation.py tools/check_release.py tests }
 }
 
 # Check strict static types, including test code.
 export def "nur python typecheck" [] {
-    ^basedpyright
+    checked { ^uv run basedpyright }
 }
 
 # Run focused unit tests and one built-font integration fixture.
 export def "nur python test" [] {
-    ^pytest
+    checked { ^uv run pytest }
 }
 
 # Format maintained Python sources and tests.
 export def "nur python format" [] {
-    ^ruff format tools tests
+    checked { ^uv run ruff format tools tests }
 }
 
 # Verify Python formatting without changing files.
 export def "nur python format-check" [] {
-    ^ruff format --check tools tests
+    checked { ^uv run ruff format --check tools tests }
 }
 
 # Run Python diagnostics and tests before the non-mutating format check.
@@ -148,15 +227,21 @@ export def "nur python check" [] {
     nur python ruff
     nur python pylint
     nur python typecheck
+    nur python architecture
     nur python test
     nur python format-check
+}
+
+# Check copied convention implementations with tooling rules, outside application scopes.
+export def "nur tooling check" [] {
+    checked { ^uv run ruff check --isolated --select E4,E7,E9,F tools/tyrant_documentation tools/tyrant_domain_errors tools/tyrant_resource_ownership }
 }
 
 # Format maintained Markdown files with the shared Prettier configuration.
 export def "nur markdown format" [] {
     let files = (markdown-files)
     if ($files | is-not-empty) {
-        ^prettier --write ...$files
+        checked { ^prettier --write ...$files }
     }
 }
 
@@ -164,23 +249,23 @@ export def "nur markdown format" [] {
 export def "nur markdown format-check" [] {
     let files = (markdown-files)
     if ($files | is-not-empty) {
-        ^prettier --check ...$files
+        checked { ^prettier --check ...$files }
     }
 }
 
 # Diagnose JavaScript and CSS while leaving authored HTML alone.
 export def "nur web lint" [] {
-    ^biome lint site demo
+    checked { ^biome lint site demo }
 }
 
 # Format only the JavaScript and CSS selected in biome.json.
 export def "nur web format" [] {
-    ^biome format --write site demo
+    checked { ^biome format --write site demo }
 }
 
 # Verify JavaScript and CSS formatting without changing files.
 export def "nur web format-check" [] {
-    ^biome format site demo
+    checked { ^biome format site demo }
 }
 
 # Run framework-free JavaScript and CSS diagnostics and formatting checks.
@@ -192,23 +277,25 @@ export def "nur web check" [] {
 # Parse and lint the task catalog and all Nushell automation.
 export def "nur nu check" [] {
     ^nur --help | ignore
-    open --raw nurfile | ^nu-lint --stdin --config .nu-lint.toml --format compact
-    ^nu-lint --config .nu-lint.toml --format compact tools
+    checked { open --raw nurfile | ^nu-lint --stdin --config .nu-lint.toml --format compact }
+    checked { ^nu-lint --config .nu-lint.toml --format compact tasks }
+    nur shell check
+    checked { ^nu-lint --config .nu-lint.toml --format compact tools }
 }
 
 # Check the flake's evaluation without rebuilding all derivations.
 export def "nur nix check" [] {
-    ^nix flake check --no-build
+    checked { ^nix flake check --no-build }
 }
 
 # Apply the flake's official nixfmt-tree formatter.
 export def "nur nix format" [] {
-    ^treefmt
+    checked { ^treefmt }
 }
 
 # Verify Nix formatting without changing files.
 export def "nur nix format-check" [] {
-    ^treefmt --ci
+    checked { ^treefmt --ci }
 }
 
 # Validate flake evaluation and checked-in Nix formatting.
@@ -219,12 +306,13 @@ export def "nur nix validate" [] {
 
 # Build the distributable package without creating a result symlink.
 export def "nur package build" [] {
-    ^nix build --no-link
+    checked { ^nix build --no-link }
 }
 
 # Keep the watch loop quick enough for continuous local feedback.
 export def "nur check fast" [] {
     nur nu check
+    nur tooling check
     nur markdown format-check
     nur python check
     nur web check
@@ -243,7 +331,25 @@ export def "nur check" [] {
 # Build the distributable font and ensure its metadata matches the release tag.
 export def "nur release build" [tag: string] {
     nur check
-    ^python $RELEASE_CHECK_SCRIPT $tag $BUILT_FONT
+    checked { ^uv run python $RELEASE_CHECK_SCRIPT $tag $BUILT_FONT }
+}
+
+# Publish an already validated local release font; this creates a remote release.
+# Run release build first. This task rechecks metadata and never runs in normal checks.
+export def "nur release publish" [tag: string] {
+    checked { ^uv run python $RELEASE_CHECK_SCRIPT $tag $BUILT_FONT }
+    checked { ^gh release create $tag build/ZhongdouSansVF.ttf LICENSE CHANGELOG.md --title $"Zhongdou Sans ($tag)" --generate-notes }
+}
+
+# Request GitHub Pages deployment of remote main, not the current local worktree.
+# Commit and push separately before invoking this explicit networked task.
+export def "nur site deploy" [] {
+    checked { ^gh workflow run pages.yml --ref main }
+}
+
+# Commit generated specimens only in the established GitHub Actions update job.
+export def "nur specimens commit" [] {
+    checked { ^nu tools/commit-demo.nu }
 }
 
 # Per-worktree Process Compose discovery and lifecycle control.
@@ -308,7 +414,7 @@ def configured-port []: nothing -> int {
 def prepare-runtime-directory [] {
     let directory = runtime-directory
     mkdir $directory
-    ^chmod 700 $directory
+    checked { ^chmod 700 $directory }
 }
 
 def --wrapped client-result [...arguments: string]: nothing -> record {
@@ -333,7 +439,7 @@ def process-state [role: string]: nothing -> string {
     if $process == null {
         error make {msg: $"Unknown Panoptor role '($role)'.", help: "Run `nur panoptor list`."}
     }
-    $process.status? | default unknown | into string | str lowercase
+    $process.status? | default unknown | into string | str downcase
 }
 
 def run-role-action [action: string role: string] {
@@ -356,7 +462,7 @@ def run-role-action [action: string role: string] {
 
 def port-available [port: int]: nothing -> bool {
     let script = "import socket, sys; s = socket.socket(); s.bind(('127.0.0.1', int(sys.argv[1]))); s.close()"
-    (^python -c $script ($port | into string) | complete).exit_code == 0
+    (^uv run python -c $script ($port | into string) | complete).exit_code == 0
 }
 
 def start-panoptor [port?: int] {
@@ -370,7 +476,7 @@ def start-panoptor [port?: int] {
         error make {msg: $"Port ($selected_port) is unavailable.", help: "Choose another port with `nur panoptor start --port <port>`."}
     }
     if ($socket | path exists) {
-        rm --force $socket
+        rm $socket
     }
     {
         project: $PROJECT_NAME
@@ -378,7 +484,7 @@ def start-panoptor [port?: int] {
         worktree_id: (worktree-id)
         port: $selected_port
         socket: $socket
-    } | save --force (session-state-path)
+    } | to json | ^uv run python -c "import sys; from pathlib import Path; Path(sys.argv[1]).write_text(sys.stdin.read(), encoding='utf-8')" (session-state-path)
     let started = with-env {
         PANOPTOR_PROJECT_ROOT: (repository-root)
         PANOPTOR_SITE_PORT: ($selected_port | into string)

@@ -1,0 +1,9 @@
+{
+  "document": "Domain errors.md",
+  "revision": 2,
+  "files": {
+    "LICENSE.txt": "512fec5711edb6a74d9aa48359686d2c269b7184b9254fdfc619c6e915d7c467",
+    "__init__.py": "518f2f8be4267b9010392ce5e1b90498c1cb76858854c5e47c208c2e6bd11dcf",
+    "no_direct_error_instantiation.py": "e72b369a044d0183753cb33ea4ffbcddf936b3836da94f068dbcf6403e8d371e"
+  }
+}

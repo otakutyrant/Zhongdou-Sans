@@ -1,0 +1,15 @@
+{
+  "document": "Documentation.md",
+  "revision": 2,
+  "files": {
+    "LICENSE.txt": "512fec5711edb6a74d9aa48359686d2c269b7184b9254fdfc619c6e915d7c467",
+    "__init__.py": "09c80f42d12c6ed0ccc0274c9e33f0b8e41f1cbc9a05eeb9e348cee5f9961a3c",
+    "doc_tag_order.py": "ff410fb10d5df6aabdf199de26a487ce3a862a883da2310d2e6d390c0e667493",
+    "file_docs.py": "cba8deb64a3e6da34e1ea0b3ab11aa65c01defebb2a7ed8751101efd989e87a0",
+    "fix_doc_tag_order.py": "119b1bdcc9e02af8876fb5a2cd675810077b3f5a4ba3470c397100790efcaa38",
+    "fix_documentation.py": "3ff1cb488943342cc4127e97aab5d1d8c18651306459615f86a2a91c4105fed3",
+    "line_comments.py": "58f9fc8c643fa7b1d7102fe064a921d2ac347a441f2bd496bc2264043352efe7",
+    "prefer_single_line_docstring.py": "9f2bd6dc0d44d9c935e7cf01aa13ad400726988986b84051a93f43a3a1efe37f",
+    "public_api_docstrings.py": "0e9cf79effc1ba6e647fd196a63250bb4fb9bd97fe3c056dd9f9784da131b6c4"
+  }
+}

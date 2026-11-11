@@ -9,6 +9,7 @@ from tools.build_site import page_codepoints, write_subset
 
 
 def test_page_codepoints_collects_visible_and_accessible_text(tmp_path: Path) -> None:
+    """Ensure webfont selection includes accessible text while excluding hidden scripts."""
     page = tmp_path / "index.html"
     page.write_text(
         '<meta content="说明"><p aria-label="句读">文字。</p>'
@@ -25,6 +26,7 @@ def test_page_codepoints_collects_visible_and_accessible_text(tmp_path: Path) ->
 def test_write_subset_contains_only_requested_characters(
     built_font_path: Path, tmp_path: Path
 ) -> None:
+    """Verify the written font subset retains requested characters and excludes the rest."""
     destination = tmp_path / "subset.woff2"
     font = TTFont(built_font_path, recalcTimestamp=False)
 

@@ -1,3 +1,6 @@
+/**
+  Pin interpreters, renderers, fonts, and standalone development tools.
+*/
 {
   description = "Reproducible development tools for Zhongdou Sans";
 
@@ -47,15 +50,7 @@
         system:
         let
           pkgs = import nixpkgs { inherit system; };
-          python = pkgs.python314.withPackages (pythonPackages: [
-            # fontTools uses Brotli when it writes the site's compact WOFF2 subsets.
-            pythonPackages.brotli
-            pythonPackages.fonttools
-            # Keep Python checks in the same interpreter environment as the
-            # font scripts so Pylint and pytest can resolve FontTools imports.
-            pythonPackages.pylint
-            pythonPackages.pytest
-          ]);
+          python = pkgs.python314;
 
           # Cairo support makes hb-view available alongside hb-shape, allowing
           # focused PNG specimens of the exact glyph sequence HarfBuzz shapes.
@@ -86,6 +81,7 @@
             sourceRoot = "nur-${nurVersion}-${nurRelease.target}";
             nativeBuildInputs = [ pkgs.autoPatchelfHook ];
             buildInputs = [ pkgs.stdenv.cc.cc.lib ];
+            # no-bash-allow: Nix stdenv requires this binary installation phase.
             installPhase = ''
               runHook preInstall
               install -Dm755 nur $out/bin/nur
@@ -99,10 +95,10 @@
               # Biome checks the framework-free JavaScript and CSS without
               # introducing a separate Node package graph.
               pkgs.biome
-              pkgs.basedpyright
               pkgs.chromium
               pkgs.fontconfig
               pkgs.git
+              pkgs.openssh
               # GitHub CLI publishes release artifacts from the validated tag.
               pkgs.gh
               # The standard output supplies hb-shape. The Cairo-enabled
@@ -110,13 +106,14 @@
               pkgs.harfbuzz
               harfbuzzView
               pkgs.nixfmt-tree
-              pkgs.nushell
+              nixpkgs-unstable.legacyPackages.${system}.nushell
+              pkgs.uv
+              pkgs.osv-scanner
               pkgs.oxipng
               pkgs.prettier
               # Process Compose hosts each worktree's headless Panoptor
               # session; Nur remains the public task and control interface.
               nixpkgs-unstable.legacyPackages.${system}.process-compose
-              pkgs.ruff
               # The public site embeds only the glyphs used by its inscription
               # and prose, but the build starts from the official SC face.
               pkgs.sarasa-gothic
@@ -124,6 +121,8 @@
               nur
               python
             ];
+
+            UV_PYTHON_DOWNLOADS = "never";
 
             # Chromium uses this isolated font catalogue instead of whichever
             # fonts happen to be installed on the machine rendering the demo.
@@ -135,6 +134,7 @@
             # tools/build_site.py selects the SC face at collection index 1.
             SARASA_REGULAR_TTC = "${pkgs.sarasa-gothic}/share/fonts/truetype/Sarasa-Regular.ttc";
 
+            # no-bash-allow: nix develop evaluates shellHook through its required shell interface.
             shellHook = ''
               # Keep stdout available for machine-readable task output such as
               # `nur --quiet panoptor list --json`.

@@ -1,5 +1,13 @@
 #!/usr/bin/env nu
 
+# Preserve native diagnostics and fail before consuming an incomplete generated artifact.
+def checked [command: closure] {
+  let result = do $command | complete
+  if $result.stdout != "" { print --no-newline $result.stdout }
+  if $result.stderr != "" { print --stderr --no-newline $result.stderr }
+  if $result.exit_code != 0 { error make {msg: $"Render command failed with exit code ($result.exit_code)."} }
+}
+
 # Embed the built variable font in the two README title specimens. Keeping the
 # font inside each SVG makes the punctuation reproducible on GitHub and on
 # systems that do not have Zhongdou Sans installed.
@@ -56,7 +64,7 @@ def main [--output-dir: path] {
       | str replace "@@WASH_START@@" $theme.wash_start
       | str replace "@@WASH_END@@" $theme.wash_end)
     let output_path = ($destination | path join $"Title.($theme.name).svg")
-    $rendered | save --force $output_path
+    checked { $rendered | ^uv run python -c "import sys; from pathlib import Path; Path(sys.argv[1]).write_text(sys.stdin.read(), encoding='utf-8')" $output_path }
     print $"Rendered ($output_path)"
   }
 }

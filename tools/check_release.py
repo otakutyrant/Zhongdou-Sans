@@ -36,6 +36,7 @@ def validate_release(tag: str, font_path: Path) -> None:
 
 
 def main() -> None:
+    """Reject a release whose tag and built-font metadata disagree."""
     parser = argparse.ArgumentParser()
     parser.add_argument("tag")
     parser.add_argument("font", type=Path)

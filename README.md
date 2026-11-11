@@ -164,6 +164,9 @@ nix develop -c nur title render # 仅重新生成浅色与深色标题图
 nix develop -c nur check        # 运行字体、网页、代码与样张的完整验证
 ```
 
+首次开发时先运行 `nix develop -c nur setup`，由 uv 安装 `uv.lock`
+固定的 Python 依赖和开发工具。Nix 继续固定解释器、渲染器与备用字体。
+
 这些任务会先从原始字体生成中豆黑体；首页样张采用固定的 2560×1440 画布，标题图则把构建后的字体嵌入 SVG，因而不依赖读者本机安装中豆黑体。Nix
 flake 锁定 Nur、渲染工具和备用字体的版本。`nur specimens check` 会在 `build/`
 中另行渲染并比较结果，不改动已跟踪文件。拉取请求会运行完整的 `nur check`；推送到

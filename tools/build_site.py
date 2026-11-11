@@ -44,12 +44,14 @@ class VisibleText(HTMLParser):
 
 
 def page_codepoints(index_path: Path) -> set[int]:
+    """Read visible and accessible page text to determine the required webfont glyphs."""
     parser = VisibleText()
     parser.feed(index_path.read_text(encoding="utf-8"))
     return {ord(character) for character in "".join(parser.parts) if not character.isspace()}
 
 
 def write_subset(font: TTFont, codepoints: set[int], destination: Path) -> None:
+    """Write a deterministic WOFF2 subset while preserving selected layout features."""
     options = subset.Options()
     options.flavor = "woff2"
     options.layout_features = ["*"]
@@ -65,6 +67,7 @@ def write_subset(font: TTFont, codepoints: set[int], destination: Path) -> None:
 
 
 def build(project_root: Path, sarasa_ttc: Path) -> Path:
+    """Rebuild the static site and both font subsets under the disposable build directory."""
     source_dir = project_root / "site"
     output_dir = project_root / "build" / "site"
     font_dir = output_dir / "fonts"
@@ -100,6 +103,7 @@ def build(project_root: Path, sarasa_ttc: Path) -> Path:
 
 
 def main() -> None:
+    """Build the site from the specified project root and pinned Sarasa collection."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--project-root", type=Path, required=True)
     parser.add_argument("--sarasa-ttc", type=Path, required=True)

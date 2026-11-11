@@ -1,0 +1,8 @@
+Copyright (c) 2026 otakutyrant. All rights reserved.
+
+This software is proprietary. No permission is granted to use, copy, modify,
+distribute, sublicense, or sell this software except under a separate written
+agreement with the copyright holder.
+
+Previously published versions remain available under the license terms that
+accompanied those versions.

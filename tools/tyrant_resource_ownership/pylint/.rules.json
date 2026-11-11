@@ -1,0 +1,9 @@
+{
+  "document": "Resource ownership.md",
+  "revision": 1,
+  "files": {
+    "LICENSE.txt": "512fec5711edb6a74d9aa48359686d2c269b7184b9254fdfc619c6e915d7c467",
+    "__init__.py": "8c80369b5e7d380bb9f9cda43589d6ecc718a43de06b49d9c2211d950df2f4c1",
+    "resource_ownership.py": "e236f3e3ce9a3de3910619da79694317be04ed3c04a04d6112cd81ce15303980"
+  }
+}

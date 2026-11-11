@@ -19,11 +19,18 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/determinate-nix-action@v3
 
+      - name: Install locked Python dependencies
+        env:
+          LAYERER_DEPLOY_KEY: ${{ secrets.LAYERER_DEPLOY_KEY }}
+        shell: nix develop -c nu {0}
+        run: nur setup
+
       - name: Build and validate the release font
-        run: nix develop -c nu -c 'nur release build $env.GITHUB_REF_NAME'
+        shell: nix develop -c nu {0}
+        run: nur release build $env.GITHUB_REF_NAME
 
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: nix develop -c nu {0}
-        run: ^gh release create $env.GITHUB_REF_NAME build/ZhongdouSansVF.ttf LICENSE CHANGELOG.md --title $"Zhongdou Sans ($env.GITHUB_REF_NAME)" --generate-notes
+        run: nur release publish $env.GITHUB_REF_NAME

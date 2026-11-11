@@ -1,3 +1,5 @@
+/** Own interactive punctuation readings, weight controls, and the site's layout QA hooks. */
+
 const setPressed = (buttons, activeButton) => {
   for (const button of buttons) {
     button.classList.toggle("is-active", button === activeButton);
