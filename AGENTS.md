@@ -23,10 +23,17 @@ resources. Read [nurfile](nurfile) for the selected development tools and their
 use.
 
 Use Conventional Commits, reStructuredText Python docstrings, JSDoc for browser
-JavaScript, Nushell help comments, and Nix RFC 145 documentation. Use Nushell
-for commands and scripts. sh and Bash are prohibited except for direnv's
-required `.envrc` syntax and the narrowly annotated Nix stdenv phases and shell
-hook. Git's SSH-command interface is also permitted within dependency setup.
+JavaScript, Nushell help comments, and Nix RFC 145 documentation.
+
+Use Nushell syntax for command pipelines and scripts. The project session
+normally starts in Nushell with `.envrc` loaded. Run commands directly; do not
+add `nu -c` or `direnv exec .` by default. Use `nu -c` only when the command
+surface needs Nushell parsing, and use `direnv exec .` from the project root
+only when `.envrc` has not loaded and a flake tool is missing from `PATH`.
+
+sh and Bash are prohibited except for direnv's required `.envrc` syntax and the
+narrowly annotated Nix stdenv phases and shell hook. Git's SSH-command interface
+is also permitted within dependency setup.
 
 Preserve the established tool choices: Biome owns JavaScript and CSS; authored
 HTML and Nushell remain hand-formatted. Ruff owns Python formatting,
