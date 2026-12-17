@@ -46,8 +46,10 @@ def main [--output-dir: path] {
     "--hide-scrollbars"
     # #WORKAROUND: Disable Chromium's sandbox for demo rendering to support CI.
     # Date: 2026-12-18
-    # Status: Pending
-    # GitHub-hosted runners cannot configure Nix's setuid Chromium sandbox.
+    # Status: https://github.com/actions/runner-images/issues/12096 Hosted Ubuntu sandboxing needs runner validation.
+    # Local renders from pinned Chromium were byte-identical with and without
+    # sandboxing. The tracked demo already differed on the starting revision.
+    # Verify sandboxing and compare specimen bytes on the hosted runner.
     "--no-sandbox"
     "--no-first-run"
     "--no-pings"

@@ -24,8 +24,11 @@ def main [] {
     "--force-device-scale-factor=1"
     # #WORKAROUND: Disable Chromium's sandbox for layout checks to support CI.
     # Date: 2026-12-18
-    # Status: Pending
-    # The renderer and interaction checks share the GitHub runner limitation.
+    # Status: https://github.com/actions/runner-images/issues/12096 Hosted Ubuntu sandboxing needs runner validation.
+    # Chromium 155.0.8059.84 passed the geometry, interaction, and screenshot
+    # checks locally with its sandbox enabled.
+    # Validate a Chromium-specific AppArmor profile for the pinned executable
+    # on the hosted runner before removing this flag from both launch paths.
     "--no-sandbox"
     "--no-first-run"
     "--no-pings"
