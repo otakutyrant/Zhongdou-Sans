@@ -15,12 +15,7 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables import otTables
 from fontTools.ttLib.tables.TupleVariation import TupleVariation
-
-# #WORKAROUND: Suppress Pylint's false import error for FontTools' compiled iup_delta.
-# Date: 2026-12-18
-# Status: Pending
-# The wheel supplies this callable through a compiled extension that Pylint cannot inspect.
-from fontTools.varLib.iup import iup_delta  # pylint: disable=no-name-in-module
+from fontTools.varLib.iup import iup_delta
 
 FONT_VERSION = "3.001"
 
@@ -107,6 +102,7 @@ def subset_to_supported_characters(font: TTFont) -> None:
         raise ValueError(f"the input font is missing characters to remove: {formatted}")
 
     options = subset.Options()
+    options.drop_tables.append("GPOS")
     options.glyph_names = True
     options.layout_features = list(CORE_LAYOUT_FEATURES)
     options.layout_scripts = ["*"]
@@ -114,27 +110,12 @@ def subset_to_supported_characters(font: TTFont) -> None:
     options.name_languages = ["*"]
     options.name_legacy = True
     options.notdef_outline = True
-    # #WORKAROUND: Disable recommended-GID retention to remove upstream's full-width Latin glyphs.
-    # Date: 2026-12-18
-    # Status: Pending
-    # Upstream places full-width A and B at GIDs 2 and 3; retaining the first
-    # four "recommended" GIDs would therefore leave those deleted outlines.
-    options.recommended_glyphs = False
     options.symbol_cmap = True
     options.legacy_cmap = True
 
     subsetter = subset.Subsetter(options=options)
     subsetter.populate(unicodes=(encoded - REMOVED_CODEPOINTS) | variation_selectors)
     subsetter.subset(font)
-
-    # #WORKAROUND: Remove empty GPOS tables left behind by FontTools subsetting.
-    # Date: 2026-12-18
-    # Status: Pending
-    # fontTools can leave a syntactically valid but featureless GPOS table
-    # behind after pruning. It communicates no behavior and needlessly suggests
-    # that the font performs positioning, so remove it altogether.
-    if "GPOS" in font and not font["GPOS"].table.FeatureList.FeatureRecord:
-        del font["GPOS"]
 
     retained = {record.FeatureTag for record in font["GSUB"].table.FeatureList.FeatureRecord}
     if retained != set(CORE_LAYOUT_FEATURES):

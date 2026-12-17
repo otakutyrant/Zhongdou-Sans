@@ -37,6 +37,8 @@ docstring-code-format = true
 line-ending = "lf"
 
 [tool.pylint.main]
+# Inspect the pinned FontTools IUP extension so Pylint can check its exports.
+extension-pkg-allow-list = ["fontTools.varLib.iup"]
 ignore-paths = ["^build/"]
 init-hook = "import sys; from pathlib import Path; sys.path.insert(0, str(Path.cwd()))"
 load-plugins = ["tools.tyrant_comments.pylint", "tools.tyrant_documentation.pylint", "tools.tyrant_domain_errors.pylint", "tools.tyrant_resource_ownership.pylint"]
