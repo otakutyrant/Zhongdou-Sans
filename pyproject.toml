@@ -15,7 +15,7 @@ layerer = { git = "https://github.com/otakutyrant/layerer.git", rev = "c97794213
 
 [tool.ruff]
 line-length = 100
-extend-exclude = ["build", "tools/tyrant_documentation", "tools/tyrant_domain_errors", "tools/tyrant_resource_ownership"]
+extend-exclude = ["build", "tools/tyrant_comments", "tools/tyrant_documentation", "tools/tyrant_domain_errors", "tools/tyrant_resource_ownership"]
 
 [tool.ruff.lint]
 select = ["B", "D", "E", "F", "I", "PERF", "PTH", "RUF", "SIM", "UP"]
@@ -39,13 +39,13 @@ line-ending = "lf"
 [tool.pylint.main]
 ignore-paths = ["^build/"]
 init-hook = "import sys; from pathlib import Path; sys.path.insert(0, str(Path.cwd()))"
-load-plugins = ["tools.tyrant_documentation.pylint", "tools.tyrant_domain_errors.pylint", "tools.tyrant_resource_ownership.pylint"]
+load-plugins = ["tools.tyrant_comments.pylint", "tools.tyrant_documentation.pylint", "tools.tyrant_domain_errors.pylint", "tools.tyrant_resource_ownership.pylint"]
 # This small source tree does not need multiprocessing or forkserver sockets.
 jobs = 1
 py-version = "3.14"
 
 [tool.pylint.messages_control]
-enable = ["require-file-doc", "require-empty-line-after-file-doc", "require-doc-for-public-api", "prefer-single-line-doc", "enforce-doc-tag-order", "require-line-comments", "no-direct-error-instantiation", "enforce-resource-owner-access", "invalid-resource-owner-config"]
+enable = ["enforce-comment-format", "require-file-doc", "require-empty-line-after-file-doc", "require-doc-for-public-api", "prefer-single-line-doc", "enforce-doc-tag-order", "require-line-comments", "no-direct-error-instantiation", "enforce-resource-owner-access", "invalid-resource-owner-config"]
 disable = [
   # Ruff owns formatting, naming, and import ordering; custom rules own documentation.
   "C",
@@ -68,7 +68,7 @@ disable = [
 
 [tool.pyright]
 include = ["tools", "tests"]
-exclude = ["build", "tools/tyrant_documentation", "tools/tyrant_domain_errors", "tools/tyrant_resource_ownership"]
+exclude = ["build", "tools/tyrant_comments", "tools/tyrant_documentation", "tools/tyrant_domain_errors", "tools/tyrant_resource_ownership"]
 typeCheckingMode = "strict"
 reportMissingTypeStubs = false
 
@@ -89,4 +89,4 @@ shared-modules = []
 cycles = true
 packages = [{ path = "tools", name = "tools" }]
 # These are installed tooling payloads, not application scripts in this graph.
-exclude = ["tools/tyrant_documentation", "tools/tyrant_domain_errors", "tools/tyrant_resource_ownership"]
+exclude = ["tools/tyrant_comments", "tools/tyrant_documentation", "tools/tyrant_domain_errors", "tools/tyrant_resource_ownership"]

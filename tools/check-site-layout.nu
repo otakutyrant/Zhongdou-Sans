@@ -22,6 +22,10 @@ def main [] {
     "--disable-gpu"
     "--disable-sync"
     "--force-device-scale-factor=1"
+    # #WORKAROUND: Disable Chromium's sandbox for layout checks to support CI.
+    # Date: 2026-12-18
+    # Status: Pending
+    # The renderer and interaction checks share the GitHub runner limitation.
     "--no-sandbox"
     "--no-first-run"
     "--no-pings"

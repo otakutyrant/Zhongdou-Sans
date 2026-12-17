@@ -44,6 +44,9 @@ def main [--output-dir: path] {
     "--disable-sync"
     "--force-device-scale-factor=1"
     "--hide-scrollbars"
+    # #WORKAROUND: Disable Chromium's sandbox for demo rendering to support CI.
+    # Date: 2026-12-18
+    # Status: Pending
     # GitHub-hosted runners cannot configure Nix's setuid Chromium sandbox.
     "--no-sandbox"
     "--no-first-run"

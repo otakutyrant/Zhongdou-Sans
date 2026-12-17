@@ -115,6 +115,11 @@ script intent, and rebuild before diagnosing renderer behavior.
 
 # Implementation details
 
+Read [Comments guide](docs/Comments%20guide.md) before reviewing source
+comments. Keep logic tautologies, workaround explanations, excuses, and other
+comments by default. Review their labels and status during routine comment work.
+Resolve or remove them when the task calls for it.
+
 Read [Documentation](docs/Documentation.md) in full before implementing or
 refactoring source contracts and comments;
 [Domain errors](docs/Domain%20errors.md) before changing failure identities,
