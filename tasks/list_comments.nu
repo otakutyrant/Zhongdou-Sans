@@ -19,7 +19,7 @@ def source-comments [file: path, ...selected: string]: nothing -> table {
         if $header == null {
             return null
         }
-        let category = $header.marker | str lowercase
+        let category = $header.marker | str downcase
         if $category not-in $selected {
             return null
         }
