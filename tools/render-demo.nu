@@ -46,9 +46,10 @@ def main [--output-dir: path] {
     "--hide-scrollbars"
     # #WORKAROUND: Hosted Ubuntu restricts Chromium's user namespace sandbox.
     # Date: 2026-12-18
-    # Status: https://github.com/actions/runner-images/issues/12096 Candidate profile and sandboxed launches await hosted CI.
-    # The local sandboxed render matched the previous clean render byte for
-    # byte. Verify the CI sandbox task and specimen check on hosted Ubuntu.
+    # Status: https://github.com/otakutyrant/Zhongdou-Sans/pull/1 Hosted sandbox passed; locked Layerer SSH authentication failed.
+    # https://github.com/otakutyrant/Zhongdou-Sans/actions/runs/50238500082/job/154945143603
+    # The local sandboxed specimen matched tracked bytes. Rerun the complete
+    # hosted check, including specimens, after Layerer access is restored.
     "--no-first-run"
     "--no-pings"
     $"--user-data-dir=($chromium_profile)"

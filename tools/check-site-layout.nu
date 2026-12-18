@@ -24,10 +24,10 @@ def main [] {
     "--force-device-scale-factor=1"
     # #WORKAROUND: Hosted Ubuntu restricts Chromium's user namespace sandbox.
     # Date: 2026-12-18
-    # Status: https://github.com/actions/runner-images/issues/12096 Candidate profile and sandboxed launches await hosted CI.
-    # The CI sandbox task loads a profile for the exact pinned executable
-    # and checks its namespace and seccomp status before rendering. The
-    # profile compiled offline and both local site checks passed.
+    # Status: https://github.com/otakutyrant/Zhongdou-Sans/pull/1 Hosted sandbox passed; locked Layerer SSH authentication failed.
+    # https://github.com/otakutyrant/Zhongdou-Sans/actions/runs/50238500082/job/154945143603
+    # The Ubuntu 26.04 runner confirmed namespace and seccomp sandboxing.
+    # Rerun the complete check after authorized Layerer access is restored.
     "--no-first-run"
     "--no-pings"
     "--run-all-compositor-stages-before-draw"
