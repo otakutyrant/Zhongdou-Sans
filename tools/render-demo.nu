@@ -32,8 +32,14 @@ def main [--output-dir: path] {
   checked { ^uv run python ($project_root | path join "tools" "build_font.py") $input_font $output_font }
   checked { ^nu ($project_root | path join "tools" "render-title.nu") --output-dir $destination }
 
-  # A fresh profile prevents extensions and user preferences from affecting pixels.
+  # A fresh profile and font cache keep user preferences and cached font data
+  # out of the render.
   let chromium_profile = (^mktemp -d --tmpdir "zhongdou-demo.XXXXXX" | str trim)
+  let cache = $chromium_profile | path join "cache"
+  let config = $chromium_profile | path join "config"
+  let data = $chromium_profile | path join "data"
+  let home = $chromium_profile | path join "home"
+  mkdir $cache $config $data $home
   let demo_url = $"file://($demo_page)"
   let chromium_arguments = [
     "--headless=new"
@@ -44,6 +50,7 @@ def main [--output-dir: path] {
     "--disable-sync"
     "--force-device-scale-factor=1"
     "--hide-scrollbars"
+    "--lang=zh-CN"
     "--no-first-run"
     "--no-pings"
     $"--user-data-dir=($chromium_profile)"
@@ -53,7 +60,17 @@ def main [--output-dir: path] {
   ]
 
   try {
-    checked { ^chromium ...$chromium_arguments $demo_url }
+    with-env {
+      HOME: $home
+      XDG_CACHE_HOME: $cache
+      XDG_CONFIG_HOME: $config
+      XDG_DATA_HOME: $data
+      FONTCONFIG_PATH: $config
+      FC_LANG: "zh-cn"
+      LC_ALL: "C.UTF-8"
+    } {
+      checked { ^chromium ...$chromium_arguments $demo_url }
+    }
   } catch {|render_error|
     rm -r $chromium_profile
     error make { msg: $"Chromium could not render the demo: ($render_error.msg)" }

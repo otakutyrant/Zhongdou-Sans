@@ -120,7 +120,7 @@ h1 {
 .identity p {
   margin-top: 12px;
   color: var(--muted);
-  font-family: ui-monospace, "DejaVu Sans Mono", monospace;
+  font-family: "DejaVu Sans Mono", monospace;
   font-size: 17px;
   font-weight: 600;
   letter-spacing: 0.24em;
@@ -131,7 +131,7 @@ h1 {
   border: 1px solid rgba(88, 212, 203, 0.38);
   border-radius: 999px;
   color: var(--cyan);
-  font-family: ui-monospace, "DejaVu Sans Mono", monospace;
+  font-family: "DejaVu Sans Mono", monospace;
   font-size: 17px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -269,7 +269,7 @@ h2 {
 .card-heading small,
 .feature-row small {
   color: var(--muted);
-  font-family: ui-monospace, "DejaVu Sans Mono", monospace;
+  font-family: "DejaVu Sans Mono", monospace;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.15em;
@@ -307,7 +307,7 @@ h2 {
 .weight-row span {
   margin-top: 16px;
   color: var(--muted);
-  font-family: ui-monospace, "DejaVu Sans Mono", monospace;
+  font-family: "DejaVu Sans Mono", monospace;
   font-size: 14px;
 }
 
@@ -355,7 +355,7 @@ footer {
   justify-content: space-between;
   height: 54px;
   color: #6f8088;
-  font-family: ui-monospace, "DejaVu Sans Mono", monospace;
+  font-family: "DejaVu Sans Mono", monospace;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.12em;

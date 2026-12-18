@@ -217,14 +217,7 @@ export def "nur title render" [] {
     checked { ^nu $RENDER_TITLE_SCRIPT }
 }
 
-# Render to build/ and compare bytes so verification never edits tracked files.
-export def "nur specimens check" [] {
-    let output_dir = $PROJECT_ROOT | path join build specimens
-    if ($output_dir | path exists) {
-        rm -r $output_dir
-    }
-    checked { ^nu $RENDER_DEMO_SCRIPT --output-dir $output_dir }
-
+def assert-specimen-bytes [output_dir: path] {
     for name in [demo.png Title.light.svg Title.dark.svg] {
         let expected = $PROJECT_ROOT | path join images $name
         let actual = $output_dir | path join $name
@@ -234,8 +227,81 @@ export def "nur specimens check" [] {
             }
         }
     }
+}
+
+# Render to build/ and compare bytes so verification never edits tracked files.
+export def "nur specimens check" [] {
+    let output_dir = $PROJECT_ROOT | path join build specimens
+    if ($output_dir | path exists) {
+        rm -r $output_dir
+    }
+    checked { ^nu $RENDER_DEMO_SCRIPT --output-dir $output_dir }
+    assert-specimen-bytes $output_dir
 
     print "Committed specimens match a clean render."
+}
+
+# Exercise the pinned font catalogue and Chromium render with foreign user fonts,
+# Fontconfig rules and a populated cache in otherwise private XDG directories.
+export def "nur specimens isolation-check" [] {
+    let directory = (^mktemp -d --tmpdir "zhongdou-font-isolation.XXXXXX" | str trim)
+    let home = $directory | path join home
+    let data = $directory | path join data
+    let config = $directory | path join config
+    let cache = $directory | path join cache
+    let fonts = $data | path join fonts
+    let fontconfig = $config | path join fontconfig
+    let foreign_config = $fontconfig | path join fonts.conf
+    let output_dir = $directory | path join rendered
+    try {
+        let pinned_files = (^fc-list --format '%{file}\n' | lines | sort | uniq)
+        if (^fc-match --format '%{family}' monospace) != "DejaVu Sans Mono" {
+            error make {msg: "The specimen catalogue does not select the pinned monospaced face."}
+        }
+        if not ((^fc-match --format '%{family}' 'sans\-serif:lang=zh-cn') | str starts-with "Source Han Sans SC") {
+            error make {msg: "The specimen catalogue does not select the pinned Chinese face."}
+        }
+
+        mkdir ($home | path join .fonts) $fonts $fontconfig $cache
+        checked { ^ln -s -- $env.SARASA_REGULAR_TTC ($fonts | path join foreign.ttc) }
+        checked { ^ln -s -- $env.SARASA_REGULAR_TTC ($home | path join .fonts foreign.ttc) }
+        '<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig>
+  <dir prefix="xdg">fonts</dir>
+  <cachedir prefix="xdg">fontconfig</cachedir>
+  <match target="pattern">
+    <edit name="family" mode="assign" binding="strong"><string>Sarasa Fixed SC</string></edit>
+  </match>
+</fontconfig>' | save $foreign_config
+
+        with-env {
+            HOME: $home
+            XDG_CONFIG_HOME: $config
+            XDG_DATA_HOME: $data
+            XDG_CACHE_HOME: $cache
+            FONTCONFIG_PATH: $fontconfig
+            UV_NO_SYNC: "1"
+        } {
+            with-env { FONTCONFIG_FILE: $foreign_config } {
+                checked { ^fc-cache -f }
+                if not ((^fc-match --format '%{family}' monospace) | str contains "Sarasa Fixed SC") {
+                    error make {msg: "The isolation fixture did not load the foreign font."}
+                }
+            }
+            let actual_files = (^fc-list --format '%{file}\n' | lines | sort | uniq)
+            if $actual_files != $pinned_files {
+                error make {msg: "Foreign user fonts affected the pinned font catalogue."}
+            }
+            checked { ^nu $RENDER_DEMO_SCRIPT --output-dir $output_dir }
+        }
+        assert-specimen-bytes $output_dir
+    } catch {|failure|
+        rm -r $directory
+        error make {msg: $"Specimen font isolation failed: ($failure.msg)"}
+    }
+    rm -r $directory
+    print "Committed specimens match a render with foreign user fonts, rules, and caches."
 }
 
 # Check every encoded punctuation mark at all variable-font extremes and
@@ -409,6 +475,7 @@ export def "nur check" [] {
     nur site check
     nur package build
     nur specimens check
+    nur specimens isolation-check
 }
 
 # Build the distributable font and ensure its metadata matches the release tag.

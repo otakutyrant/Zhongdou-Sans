@@ -136,11 +136,33 @@
               }
             '';
 
-            # Chromium uses this isolated font catalogue instead of whichever
-            # fonts happen to be installed on the machine rendering the demo.
-            FONTCONFIG_FILE = pkgs.makeFontsConf {
-              fontDirectories = [ pkgs.source-han-sans ];
-            };
+            # Only pinned fonts and rendering rules may affect specimens.
+            # makeFontsConf also reads XDG fonts and host configuration files.
+            FONTCONFIG_FILE = pkgs.writeText "zhongdou-fonts.conf" ''
+              <?xml version="1.0"?>
+              <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+              <fontconfig>
+                <dir>${pkgs.source-han-sans}/share/fonts</dir>
+                <dir>${pkgs.dejavu_fonts}/share/fonts</dir>
+                <cachedir prefix="xdg">fontconfig</cachedir>
+                <include>${pkgs.fontconfig.out}/etc/fonts/conf.d/10-hinting-slight.conf</include>
+                <include>${pkgs.fontconfig.out}/etc/fonts/conf.d/10-sub-pixel-none.conf</include>
+                <include>${pkgs.fontconfig.out}/etc/fonts/conf.d/10-yes-antialias.conf</include>
+                <include>${pkgs.fontconfig.out}/etc/fonts/conf.d/11-lcdfilter-default.conf</include>
+                <alias binding="strong">
+                  <family>sans-serif</family>
+                  <prefer><family>Source Han Sans SC</family></prefer>
+                </alias>
+                <alias binding="strong">
+                  <family>serif</family>
+                  <prefer><family>DejaVu Serif</family></prefer>
+                </alias>
+                <alias binding="strong">
+                  <family>monospace</family>
+                  <prefer><family>DejaVu Sans Mono</family></prefer>
+                </alias>
+              </fontconfig>
+            '';
 
             # Sarasa packages its regional faces in a TrueType Collection.
             # tools/build_site.py selects the SC face at collection index 1.
