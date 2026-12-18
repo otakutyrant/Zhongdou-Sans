@@ -44,12 +44,6 @@ def main [--output-dir: path] {
     "--disable-sync"
     "--force-device-scale-factor=1"
     "--hide-scrollbars"
-    # #WORKAROUND: Hosted Ubuntu restricts Chromium's user namespace sandbox.
-    # Date: 2026-12-18
-    # Status: https://github.com/otakutyrant/Zhongdou-Sans/pull/1 Hosted sandbox passed; locked Layerer SSH authentication failed.
-    # https://github.com/otakutyrant/Zhongdou-Sans/actions/runs/50238500082/job/154945143603
-    # The local sandboxed specimen matched tracked bytes. Rerun the complete
-    # hosted check, including specimens, after Layerer access is restored.
     "--no-first-run"
     "--no-pings"
     $"--user-data-dir=($chromium_profile)"
