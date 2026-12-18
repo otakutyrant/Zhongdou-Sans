@@ -49,9 +49,9 @@ jobs:
             ^nu build/ci-baseline-render.nu --output-dir build/ci-baseline-demo
             if $env.LAST_EXIT_CODE != 0 { exit $env.LAST_EXIT_CODE }
             for name in [demo.png Title.light.svg Title.dark.svg] {
-              let sandboxed = open --raw (build | path join ci-sandboxed-demo $name)
-              let baseline = open --raw (build | path join ci-baseline-demo $name)
-              let tracked = open --raw (images | path join $name)
+              let sandboxed = open --raw ('build' | path join ci-sandboxed-demo $name)
+              let baseline = open --raw ('build' | path join ci-baseline-demo $name)
+              let tracked = open --raw ('images' | path join $name)
               print $"($name) sandboxed=($sandboxed | hash sha256) baseline=($baseline | hash sha256) tracked=($tracked | hash sha256)"
               if $sandboxed != $baseline {
                 error make {msg: $"Sandbox changed rendered bytes: ($name)"}
