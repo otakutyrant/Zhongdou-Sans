@@ -124,6 +124,18 @@
 
             UV_PYTHON_DOWNLOADS = "never";
 
+            # Hosted Ubuntu restricts user namespaces for binaries that lack an
+            # AppArmor profile. Attach only to the immutable browser executable
+            # used by the pinned wrapper, with no wildcard or setuid helper.
+            CHROMIUM_APPARMOR_PROFILE = pkgs.writeText "zhongdou-chromium.apparmor" ''
+              abi <abi/4.0>,
+              include <tunables/global>
+
+              profile zhongdou-chromium "${pkgs.chromium.browser}/libexec/chromium/chromium" flags=(unconfined) {
+                userns,
+              }
+            '';
+
             # Chromium uses this isolated font catalogue instead of whichever
             # fonts happen to be installed on the machine rendering the demo.
             FONTCONFIG_FILE = pkgs.makeFontsConf {

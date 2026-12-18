@@ -89,6 +89,65 @@ export def "nur doctor" [] {
     }
 }
 
+# Require Chromium's namespace and seccomp sandboxes using its own status page.
+export def "nur chromium sandbox check" [] {
+    if (which chromium | is-empty) {
+        error make {msg: "Chromium is required. Enter the project Nix shell."}
+    }
+    let profile = (^mktemp -d --tmpdir "zhongdou-sandbox.XXXXXX" | str trim)
+    let arguments = [
+        "--headless=new"
+        "--disable-background-networking"
+        "--disable-component-update"
+        "--disable-default-apps"
+        "--disable-gpu"
+        "--disable-sync"
+        "--no-first-run"
+        "--no-pings"
+        "--lang=en-US"
+        "--allow-chrome-scheme-url"
+        "--virtual-time-budget=1000"
+        $"--user-data-dir=($profile)"
+        "--dump-dom"
+        "chrome://sandbox"
+    ]
+    let result = try {
+        ^chromium ...$arguments | complete
+    } catch {|failure|
+        rm -r $profile
+        error make {msg: $"Chromium sandbox check could not launch: ($failure.msg)"}
+    }
+    rm -r $profile
+    if $result.exit_code != 0 {
+        error make {msg: $"Chromium sandbox check failed with exit code ($result.exit_code): ($result.stderr)"}
+    }
+    for row in [
+        '<td class="good">Layer 1 Sandbox</td><td class="good">Namespace</td>'
+        '<td class="good">PID namespaces</td><td class="good">Yes</td>'
+        '<td class="good">Network namespaces</td><td class="good">Yes</td>'
+        '<td class="good">Seccomp-BPF sandbox</td><td class="good">Yes</td>'
+    ] {
+        if not ($result.stdout | str contains $row) {
+            error make {msg: $"Chromium did not report an active namespace and seccomp sandbox: ($result.stdout)"}
+        }
+    }
+    print "Chromium namespace and seccomp sandboxes are active."
+}
+
+# Load the pinned browser's AppArmor profile only on a GitHub-hosted Linux job.
+# The profile lives in the Nix store and is loaded for the lifetime of the VM.
+export def "nur ci chromium sandbox" [] {
+    if ($env.GITHUB_ACTIONS? != "true" or $env.RUNNER_ENVIRONMENT? != "github-hosted" or $env.RUNNER_OS? != "Linux") {
+        error make {msg: "Chromium AppArmor setup requires a GitHub-hosted Linux runner."}
+    }
+    let profile = $env.CHROMIUM_APPARMOR_PROFILE? | default ""
+    if $profile !~ '^/nix/store/[0-9a-z]{32}-zhongdou-chromium\.apparmor$' or not ($profile | path exists) {
+        error make {msg: "The pinned Chromium AppArmor profile is missing. Enter the project Nix shell."}
+    }
+    checked { ^sudo --non-interactive /usr/sbin/apparmor_parser --replace --skip-cache $profile }
+    nur chromium sandbox check
+}
+
 # Validate script module layers and cycles through Layerer's native Python adapter.
 export def "nur python architecture" [] {
     checked { ^uv run layerer check --config pyproject.toml }

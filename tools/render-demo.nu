@@ -44,13 +44,11 @@ def main [--output-dir: path] {
     "--disable-sync"
     "--force-device-scale-factor=1"
     "--hide-scrollbars"
-    # #WORKAROUND: Disable Chromium's sandbox for demo rendering to support CI.
+    # #WORKAROUND: Hosted Ubuntu restricts Chromium's user namespace sandbox.
     # Date: 2026-12-18
-    # Status: https://github.com/actions/runner-images/issues/12096 Hosted Ubuntu sandboxing needs runner validation.
-    # Local renders from pinned Chromium were byte-identical with and without
-    # sandboxing. The tracked demo already differed on the starting revision.
-    # Verify sandboxing and compare specimen bytes on the hosted runner.
-    "--no-sandbox"
+    # Status: https://github.com/actions/runner-images/issues/12096 Candidate profile and sandboxed launches await hosted CI.
+    # The local sandboxed render matched the previous clean render byte for
+    # byte. Verify the CI sandbox task and specimen check on hosted Ubuntu.
     "--no-first-run"
     "--no-pings"
     $"--user-data-dir=($chromium_profile)"

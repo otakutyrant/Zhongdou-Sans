@@ -22,14 +22,12 @@ def main [] {
     "--disable-gpu"
     "--disable-sync"
     "--force-device-scale-factor=1"
-    # #WORKAROUND: Disable Chromium's sandbox for layout checks to support CI.
+    # #WORKAROUND: Hosted Ubuntu restricts Chromium's user namespace sandbox.
     # Date: 2026-12-18
-    # Status: https://github.com/actions/runner-images/issues/12096 Hosted Ubuntu sandboxing needs runner validation.
-    # Chromium 155.0.8059.84 passed the geometry, interaction, and screenshot
-    # checks locally with its sandbox enabled.
-    # Validate a Chromium-specific AppArmor profile for the pinned executable
-    # on the hosted runner before removing this flag from both launch paths.
-    "--no-sandbox"
+    # Status: https://github.com/actions/runner-images/issues/12096 Candidate profile and sandboxed launches await hosted CI.
+    # The CI sandbox task loads a profile for the exact pinned executable
+    # and checks its namespace and seccomp status before rendering. The
+    # profile compiled offline and both local site checks passed.
     "--no-first-run"
     "--no-pings"
     "--run-all-compositor-stages-before-draw"
@@ -85,7 +83,6 @@ def main [] {
       "--disable-sync"
       "--force-device-scale-factor=1"
       "--hide-scrollbars"
-      "--no-sandbox"
       "--no-first-run"
       "--no-pings"
       "--run-all-compositor-stages-before-draw"

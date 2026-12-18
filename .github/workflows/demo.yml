@@ -25,6 +25,10 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/determinate-nix-action@v3
 
+      - name: Enable Chromium namespace sandbox
+        shell: nix develop -c nu {0}
+        run: nur ci chromium sandbox
+
       - name: Install locked Python dependencies
         env:
           LAYERER_DEPLOY_KEY: ${{ secrets.LAYERER_DEPLOY_KEY }}
@@ -47,6 +51,10 @@ jobs:
 
       - name: Install Nix
         uses: DeterminateSystems/determinate-nix-action@v3
+
+      - name: Enable Chromium namespace sandbox
+        shell: nix develop -c nu {0}
+        run: nur ci chromium sandbox
 
       - name: Install locked Python dependencies
         env:
