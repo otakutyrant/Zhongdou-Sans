@@ -37,8 +37,27 @@ jobs:
           with-env { UV_NO_DEV: "1", UV_NO_SYNC: "1" } {
             ^nur site check
             if $env.LAST_EXIT_CODE != 0 { exit $env.LAST_EXIT_CODE }
-            ^nur specimens check
+            ^nu tools/render-demo.nu --output-dir build/ci-sandboxed-demo
             if $env.LAST_EXIT_CODE != 0 { exit $env.LAST_EXIT_CODE }
+            let launch_flag = '"--headless=new"'
+            let baseline_flag = $launch_flag + (char nl) + '    "--no-sandbox"'
+            let renderer = open --raw tools/render-demo.nu
+            if ($renderer | str contains '--no-sandbox') {
+              error make {msg: "Expected the candidate renderer to use its sandbox."}
+            }
+            $renderer | str replace $launch_flag $baseline_flag | save --force build/ci-baseline-render.nu
+            ^nu build/ci-baseline-render.nu --output-dir build/ci-baseline-demo
+            if $env.LAST_EXIT_CODE != 0 { exit $env.LAST_EXIT_CODE }
+            for name in [demo.png Title.light.svg Title.dark.svg] {
+              let sandboxed = open --raw (build | path join ci-sandboxed-demo $name)
+              let baseline = open --raw (build | path join ci-baseline-demo $name)
+              let tracked = open --raw (images | path join $name)
+              print $"($name) sandboxed=($sandboxed | hash sha256) baseline=($baseline | hash sha256) tracked=($tracked | hash sha256)"
+              if $sandboxed != $baseline {
+                error make {msg: $"Sandbox changed rendered bytes: ($name)"}
+              }
+            }
+            print "Sandboxed and previous unsandboxed renderer bytes match for all specimens."
           }
 
       - name: Install locked Python dependencies
