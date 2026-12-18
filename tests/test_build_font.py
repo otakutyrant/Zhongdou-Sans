@@ -28,6 +28,26 @@ def test_built_font_keeps_only_the_intended_surface(built_font_path: Path) -> No
     assert font["hhea"].lineGap == 70
 
 
+def test_removed_characters_leave_no_glyph_outlines(built_font_path: Path) -> None:
+    """Reject residual outlines of removed characters, including variation glyphs."""
+    source_path = Path(__file__).resolve().parents[1] / "fonts/variable/ZhudouSansVF.ttf"
+    with TTFont(source_path) as source, TTFont(built_font_path) as built:
+        source_cmap = source.getBestCmap()
+        assert source_cmap is not None
+        removed_glyphs = {source_cmap[codepoint] for codepoint in REMOVED_CODEPOINTS}
+        removed_glyphs.update(
+            glyph
+            for table in source["cmap"].tables
+            if table.format == 14
+            for records in table.uvsDict.values()
+            for codepoint, glyph in records
+            if codepoint in REMOVED_CODEPOINTS and glyph is not None
+        )
+
+        residual_glyphs = removed_glyphs.intersection(built.getGlyphOrder())
+        assert not residual_glyphs, sorted(residual_glyphs)
+
+
 def test_float_iup_deltas_preserve_the_serialized_font(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, built_font_path: Path
 ) -> None:
