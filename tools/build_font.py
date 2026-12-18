@@ -358,7 +358,9 @@ def translate_variable_glyph_once(
         # #WORKAROUND: Round FontTools' floating IUP deltas for integer gvar encoding.
         # Date: 2026-12-18
         # Status: Permanent. The output format requires integer deltas.
-        # The compiled IUP backend returns floats; gvar encoding requires integer deltas.
+        # https://github.com/fonttools/fonttools/pull/4382 preserves ordinary IUP inference.
+        # Both pinned 4.61.1 and released 4.69.1 infer fractional deltas.
+        # Building this font without roundDeltas raises TypeError in gvar encoding.
         variation.roundDeltas()
 
     translate_glyph(font, glyph_name, dx, 0)
