@@ -22,6 +22,7 @@ def test_built_font_keeps_only_the_intended_surface(built_font_path: Path) -> No
     assert 0x22EF in encoded
     assert encoded.isdisjoint(REMOVED_CODEPOINTS)
     assert features == set(CORE_LAYOUT_FEATURES)
+    assert "GPOS" not in font
     assert families == {"Zhongdou Sans"}
     assert font["OS/2"].sTypoAscender == 965
     assert font["OS/2"].sTypoDescender == -285
