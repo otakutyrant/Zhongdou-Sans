@@ -13,8 +13,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "zhongdou-sans";
   version = "3.001";
 
-  # Nixpkgs fetches the formal release, while the development flake overrides
-  # this argument with its own source tree so local edits can be built directly.
+  # KNOWLEDGE: The development flake passes its own tree, bypassing the release fetch.
   src =
     if source != null then
       source

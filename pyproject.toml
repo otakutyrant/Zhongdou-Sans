@@ -20,7 +20,7 @@ extend-exclude = ["build", "tools/tyrant_comments", "tools/tyrant_documentation"
 [tool.ruff.lint]
 select = ["B", "D", "E", "F", "I", "PERF", "PTH", "RUF", "SIM", "UP"]
 ignore = [
-  # Pylint convention rules own file and public-declaration documentation.
+  # DECLARATION: Pylint owns module and public function documentation checks.
   "D100",
   "D103",
 ]
@@ -37,19 +37,18 @@ docstring-code-format = true
 line-ending = "lf"
 
 [tool.pylint.main]
-# Inspect the pinned FontTools IUP extension so Pylint can check its exports.
+# KNOWLEDGE: The FontTools wheel exports iup_delta through a compiled extension.
 extension-pkg-allow-list = ["fontTools.varLib.iup"]
 ignore-paths = ["^build/"]
 init-hook = "import sys; from pathlib import Path; sys.path.insert(0, str(Path.cwd()))"
 load-plugins = ["tools.tyrant_comments.pylint", "tools.tyrant_documentation.pylint", "tools.tyrant_domain_errors.pylint", "tools.tyrant_resource_ownership.pylint"]
-# This small source tree does not need multiprocessing or forkserver sockets.
 jobs = 1
 py-version = "3.14"
 
 [tool.pylint.messages_control]
-enable = ["enforce-comment-format", "require-file-doc", "require-empty-line-after-file-doc", "require-doc-for-public-api", "prefer-single-line-doc", "enforce-doc-tag-order", "require-line-comments", "no-direct-error-instantiation", "enforce-resource-owner-access", "invalid-resource-owner-config"]
+enable = ["require-file-doc", "require-empty-line-after-file-doc", "require-doc-for-public-api", "prefer-single-line-doc", "enforce-doc-tag-order", "require-line-comments", "no-direct-error-instantiation", "enforce-resource-owner-access", "invalid-resource-owner-config"]
 disable = [
-  # Ruff owns formatting, naming, and import ordering; custom rules own documentation.
+  # DECLARATION: Leave formatting and import order to Ruff and documentation to the plugins.
   "C",
   "duplicate-code",
   "fixme",
@@ -62,11 +61,15 @@ disable = [
   "too-many-locals",
   "too-many-positional-arguments",
   "too-many-statements",
-  # FontTools constructs OpenType table members dynamically at runtime.
+  # KNOWLEDGE: FontTools builds OpenType table members dynamically.
   "no-member",
-  # The glyph coordinate API is intentionally private but has no public peer.
+  # KNOWLEDGE: FontTools has no public equivalent for the glyph coordinate helper.
   "protected-access",
 ]
+
+[tool.pylint.tyrant-comment-format]
+# KNOWLEDGE: Enable C9015 after the broad C suppression or Pylint silently skips it.
+enable = ["enforce-comment-format"]
 
 [tool.pyright]
 include = ["tools", "tests"]
@@ -90,5 +93,5 @@ tyrant-resource-owners = '[{"access":"shutil.copytree","allowedPaths":["tools/bu
 shared-modules = []
 cycles = true
 packages = [{ path = "tools", name = "tools" }]
-# These are installed tooling payloads, not application scripts in this graph.
+# DECLARATION: Keep installed linter plugins outside the application dependency graph.
 exclude = ["tools/tyrant_comments", "tools/tyrant_documentation", "tools/tyrant_domain_errors", "tools/tyrant_resource_ownership"]

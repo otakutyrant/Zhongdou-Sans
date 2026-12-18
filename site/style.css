@@ -545,8 +545,7 @@ summary:focus-visible {
 
 .punctuation-weave {
   display: grid;
-  /* minmax(0, 1fr) prevents the oversized red center mark from enlarging
-     the fifth track while the painted background remains nine equal cells. */
+  /* DECLARATION: Keep all tracks equal so marks align with the painted grid. */
   grid-template: repeat(9, minmax(0, 1fr)) / repeat(9, minmax(0, 1fr));
   width: min(100%, 500px);
   aspect-ratio: 1;
@@ -585,8 +584,7 @@ summary:focus-visible {
   max-width: 440px;
 }
 
-/* The automated visual audit isolates the two grid games without changing
-   their card widths, typography, or responsive layout. */
+/* DECLARATION: Preserve card widths and typography in both screenshot viewports. */
 html[data-visual-check="games"] main > :not(.playground),
 html[data-visual-check="games"] .playground > :not(.play-pair),
 html[data-visual-check="games"] footer {

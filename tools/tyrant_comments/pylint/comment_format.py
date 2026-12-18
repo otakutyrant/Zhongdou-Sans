@@ -9,12 +9,13 @@ from pylint.checkers import BaseTokenChecker
 
 
 _MARKER = re.compile(
-    r"^#\s*(logic[-_\s]*tautology|workaround|excuse)\b", re.IGNORECASE
+    r"^(?:#\s*(workaround|excuse|logic[-_\s]*tautology)\b|#?\s*(explanation|knowledge|declaration|workaround|excuse)(?=\s*:|$))",
+    re.IGNORECASE,
 )
 _TRACKING_FIELD = re.compile(r"^(?:date|status)\s*:", re.IGNORECASE)
 _DATE_FIELD = re.compile(r"^Date: ([0-9]{4}-[0-9]{2}-[0-9]{2})$")
 _WORKAROUND_STATUS = re.compile(
-    r"^(?:(?:https?://[^\s/?#]+\S*|Permanent[.:]?)\s+\S"
+    r"^(?:(?:\[https?://[^\s\]]+\]\(https?://[^\s)]+\)|https?://[^\s/?#]+\S*|Permanent[.:]?)\s+\S"
     r"|Pending[.:]?(?:\s+\S.*)?$)"
 )
 _URL = re.compile(r"(?:[a-z][a-z0-9+.-]*://|www\.|mailto:)\S+", re.IGNORECASE)
@@ -34,15 +35,16 @@ def _is_valid_date(line: str) -> bool:
 
 def _validate_comment(lines: list[str], match: re.Match[str]) -> str | None:
     """Return the first format violation for a recognized comment."""
-    category = re.sub(r"[-_\s]", "", match[1]).upper()
-    label = (
-        "#LOGIC-TAUTOLOGY:" if category == "LOGICTAUTOLOGY" else f"#{category}:"
-    )
+    category = (match[1] or match[2]).upper()
+    if category.startswith("LOGIC"):
+        return "Review the obsolete label and reclassify or remove the comment."
+    tracked = category in {"WORKAROUND", "EXCUSE"}
+    label = f"#{category}:" if tracked else f"{category}:"
     if not lines[0].startswith(label):
         return f"Start the comment with {label}."
 
     body = [lines[0][len(label) :].strip(), *lines[1:]]
-    if category == "LOGICTAUTOLOGY":
+    if not tracked:
         return None if any(body) else f"Explain the reason after {label}."
 
     if not body[0]:

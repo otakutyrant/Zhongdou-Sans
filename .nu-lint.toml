@@ -1,6 +1,4 @@
-# Keep nu-lint focused on parser failures and project naming conventions. Its
-# broader advisory rules are intentionally disabled because this repository
-# does not use nufmt and wraps many fallible commands at the task boundary.
+# DECLARATION: Keep Nushell hand-formatted and handle external failures at task boundaries.
 [groups]
 idioms = "off"
 parsing = "off"
@@ -19,7 +17,6 @@ effects = "off"
 external = "off"
 
 [rules]
-# Short command wrappers do not benefit from URL-bearing diagnostic records.
 add_url_to_error = "off"
 add_label_to_error = "off"
 add_span_to_label = "off"

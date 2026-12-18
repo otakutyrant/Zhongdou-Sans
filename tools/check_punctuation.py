@@ -17,7 +17,8 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 WEIGHTS = (250, 400, 900)
 EXPECTED_PUNCTUATION_COUNT = 98
-EXTRA_PUNCTUATION = {0x22EF}  # MIDLINE HORIZONTAL ELLIPSIS is category Sm.
+# KNOWLEDGE: Unicode classifies the midline horizontal ellipsis as a math symbol (Sm).
+EXTRA_PUNCTUATION = {0x22EF}
 
 REQUIRED_CODEPOINTS = {
     0x2014,
@@ -40,9 +41,7 @@ REQUIRED_CODEPOINTS = {
     0xFF1F,
 }
 
-# These pairs are drawn as 180-degree counterparts around the CJK em-square
-# center (x=500, y=380). Checking the complete family catches an asymmetric
-# outline or stale metric even when the affected character is not on the site.
+# DECLARATION: Opposite bounds must mirror around the CJK em center (500, 380).
 ROTATED_PAIRS = (
     (0x3008, 0x3009),
     (0x300A, 0x300B),
@@ -69,9 +68,7 @@ ROTATED_PAIRS = (
     (0xFF5F, 0xFF60),
 )
 
-# These are the punctuation families Zhongdou deliberately moves to the middle
-# of the full-width cell. Other brackets retain their upstream conventions but
-# are still covered by bounds, metric, shaping, and pair-symmetry checks.
+# DECLARATION: Keep upstream bracket placement outside these centered families.
 CENTERED_HORIZONTAL = (0x300C, 0x300D, 0x300E, 0x300F, 0x3014, 0x3015)
 CENTERED_VERTICAL = (0xFE41, 0xFE42, 0xFE43, 0xFE44)
 CENTERED_MARK_GLYPHS = (
@@ -148,7 +145,7 @@ def validate_geometry(font_path: Path) -> tuple[int, ...]:
                     f"U+{codepoint:04X} has stale horizontal metrics at "
                     f"wght={weight}: lsb={left_side_bearing}, xMin={x_min}"
                 )
-            # A one-unit overshoot is intentional in a few full-width outlines.
+            # KNOWLEDGE: Some full-width outlines intentionally overshoot by one unit.
             if x_min < -1 or x_max > advance + 1:
                 fail(
                     f"U+{codepoint:04X} escapes its advance at wght={weight}: "

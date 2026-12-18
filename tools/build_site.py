@@ -93,7 +93,7 @@ def build(project_root: Path, sarasa_ttc: Path) -> Path:
     zhongdou = TTFont(built_zhongdou, recalcTimestamp=False)
     write_subset(zhongdou, codepoints, font_dir / "ZhongdouSans-subset.woff2")
 
-    # Sarasa-Regular.ttc stores Sarasa Gothic SC at collection index 1.
+    # KNOWLEDGE: Face 1 in the pinned Sarasa-Regular.ttc is Sarasa Gothic SC.
     sarasa = TTFont(sarasa_ttc, fontNumber=1, recalcTimestamp=False)
     write_subset(sarasa, codepoints, font_dir / "SarasaGothicSC-subset.woff2")
 

@@ -1,9 +1,9 @@
 {
   "document": "Comments guide.md",
-  "revision": 5,
+  "revision": 6,
   "files": {
     "LICENSE.txt": "512fec5711edb6a74d9aa48359686d2c269b7184b9254fdfc619c6e915d7c467",
     "__init__.py": "c8864b8a93cff8daccd32d64ede43d9193d7a65c57b58e2e548b72e43e9df528",
-    "comment_format.py": "5f4988bd5f9cec8c4549ef01e93cd153fe14b640f1a5a6d3d86455456ac275c5"
+    "comment_format.py": "25efbe996752f995744e298eb34bacc2254f7d6f359cb2388c704c43b974edd7"
   }
 }

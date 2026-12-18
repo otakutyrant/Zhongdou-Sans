@@ -17,8 +17,7 @@ def validate_release(tag: str, font_path: Path) -> None:
     version = match.group(1)
 
     font = TTFont(font_path)
-    # OpenType stores fontRevision as a 16.16 fixed-point number, so most
-    # three-decimal versions acquire a tiny, unavoidable quantization error.
+    # KNOWLEDGE: 16.16 fixed-point fontRevision can round a three-decimal release number.
     revision = font["head"].fontRevision
     if abs(revision - float(version)) > 1 / 65536:
         raise ValueError(f"head.fontRevision is {revision}, expected {version}")

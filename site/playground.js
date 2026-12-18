@@ -179,7 +179,7 @@ const checkPunctuationGridLayout = () => {
   const grid = document.querySelector(".punctuation-weave");
   const gridRect = grid.getBoundingClientRect();
   const gridStyle = window.getComputedStyle(grid);
-  // The painted grid divides the content box into nine fractional cells.
+  // KNOWLEDGE: The grid background uses the content box. Rounding cells shifts later marks.
   const leftInset =
     Number.parseFloat(gridStyle.borderLeftWidth) + Number.parseFloat(gridStyle.paddingLeft);
   const rightInset =
@@ -202,7 +202,7 @@ const checkPunctuationGridLayout = () => {
     const style = window.getComputedStyle(mark);
     const row = Number(style.getPropertyValue("--row"));
     const column = Number(style.getPropertyValue("--column"));
-    // Font geometry is checked separately; the range measures text-box placement.
+    // KNOWLEDGE: A DOM range measures the text box. Font QA checks the ink bounds.
     const textRange = document.createRange();
     textRange.selectNodeContents(mark);
     const textRect = textRange.getBoundingClientRect();

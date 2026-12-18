@@ -26,8 +26,7 @@ FAMILY_REPLACEMENTS = {
     "煮豆黑體": "Zhongdou Sans",
 }
 
-# Do not rename names inside legal notices. These records are populated from
-# LICENSE separately, retaining upstream notices alongside our own declaration.
+# DECLARATION: Preserve upstream names in legal notices when renaming the family.
 LEGAL_NAME_IDS = {0, 13, 14}
 
 REMOVED_CODEPOINTS = (
@@ -40,10 +39,7 @@ REMOVED_CODEPOINTS = (
     | set(range(0x1F260, 0x1F266))
 )
 
-# Zhongdou is a focused zh-CN punctuation fallback. Keep only localization and
-# vertical substitution; inherited alternates, ligatures, width controls, and
-# spacing features make its behavior harder to predict without serving that
-# purpose.
+# DECLARATION: Limit this punctuation fallback to localization and vertical substitution.
 CORE_LAYOUT_FEATURES = ("locl", "vert")
 
 
@@ -355,8 +351,7 @@ def translate_variable_glyph_once(
             (x + tuple_dx, y) if index < outline_length else (x, y)
             for index, (x, y) in enumerate(deltas)
         ]
-        # IUP inference can produce fractional values. Quantize the expanded
-        # deltas with FontTools' OpenType rounding before packing signed integers.
+        # KNOWLEDGE: IUP can infer fractional deltas, but packed gvar deltas must be integers.
         # https://learn.microsoft.com/en-us/typography/opentype/spec/otvarcommonformats#packed-deltas
         # https://github.com/fonttools/fonttools/blob/4.61.1/Lib/fontTools/ttLib/tables/TupleVariation.py#L596-L605
         variation.roundDeltas()
@@ -487,9 +482,8 @@ def refine_punctuation_glyphs(font: TTFont) -> None:
         (463, 338, 537, 422),
         (463, 358, 537, 442),
     )
-    # The inherited centered comma and semicolon components retain a slight
-    # left bias that grows toward lighter weights. Correct every master, not
-    # only the default outline that happens to look close at heavy weights.
+    # KNOWLEDGE: The inherited comma and semicolon drift left by different amounts
+    # across weights. A single offset would center only the default master.
     translate_variable_composite_with_model_once(
         font,
         "uniFF0C.uv002",
@@ -532,9 +526,8 @@ def refine_punctuation_glyphs(font: TTFont) -> None:
         (598, 186, 960, 840),
         (319, 186, 681, 840),
     )
-    # The inherited vertical corner quotes straddle the column center. Move
-    # each rotated composite onto x=500 at every master while preserving its
-    # already-centered vertical position and full-width advance.
+    # KNOWLEDGE: Rotation maps the horizontal base shift onto the vertical axis.
+    # Center both pairs of vertical corner quotes independently at x=500.
     translate_variable_composite_once(
         font,
         "uniFE41",
@@ -553,9 +546,6 @@ def refine_punctuation_glyphs(font: TTFont) -> None:
         (40, 228, 694, 533),
         (173, 228, 827, 533),
     )
-    # The double corner quotes have the same inherited side bias as the
-    # single pair. Their vertical forms are rotated composites, so center
-    # those independently after moving the horizontal base glyph.
     translate_variable_composite_once(
         font,
         "uniFE43",

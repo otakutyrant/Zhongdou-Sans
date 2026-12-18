@@ -34,8 +34,6 @@ def main [--output-dir: path] {
   checked { ^uv run python ($project_root | path join "tools" "build_font.py") $input_font $output_font }
   checked { ^nu ($project_root | path join "tools" "render-title.nu") --output-dir $destination }
 
-  # A fresh profile and font cache keep user preferences and cached font data
-  # out of the render.
   let chromium_profile = (^mktemp -d --tmpdir "zhongdou-demo.XXXXXX" | str trim)
   let render_env = (prepare-chromium-environment $chromium_profile)
   let demo_url = $"file://($demo_page)"

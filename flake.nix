@@ -5,13 +5,10 @@
   description = "Reproducible development tools for Zhongdou Sans";
 
   inputs = {
-    # Pin nixpkgs so Chromium, fontTools, fonts, and the PNG encoder stay stable.
-    # Match dotfiles/flake.lock nixpkgs so identical packages share
-    # store paths. Keep this revision aligned when updating dotfiles. A direct
-    # pin avoids a dependency cycle with dotfiles, which consumes this flake.
+    # DECLARATION: Match the stable dotfiles pin for reproducible specimens.
+    # Pin directly because dotfiles already depends on this flake.
     nixpkgs.url = "github:NixOS/nixpkgs/cd4ea8d57de16f4810bc5f14207bac45fbf19f67";
 
-    # Share dotfiles' newer watcher and packaged Nushell linter.
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/02c087f3fe673c9e317f206a627cb6b910336dbe";
   };
 
@@ -23,7 +20,6 @@
       ...
     }:
     let
-      # Chromium supplies this headless rendering workflow on NixOS/Linux.
       forAllSystems = nixpkgs.lib.genAttrs [
         "x86_64-linux"
         "aarch64-linux"
@@ -36,14 +32,10 @@
           pkgs = import nixpkgs { inherit system; };
         in
         {
-          # Reuse the nixpkgs-ready expression while building the current
-          # working tree instead of downloading the latest formal release.
           default = pkgs.callPackage ./package.nix { source = self; };
         }
       );
 
-      # nixfmt-tree applies the official Nix style to every Nix file and also
-      # provides a non-mutating CI mode used by the Nur command catalog.
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
 
       devShells = forAllSystems (
@@ -52,12 +44,10 @@
           pkgs = import nixpkgs { inherit system; };
           python = pkgs.python314;
 
-          # Cairo support makes hb-view available alongside hb-shape, allowing
-          # focused PNG specimens of the exact glyph sequence HarfBuzz shapes.
+          # KNOWLEDGE: hb-view ships in the Cairo-enabled development output.
           harfbuzzView = (pkgs.harfbuzz.override { withCairo = true; }).dev;
 
-          # Nur bundles a matching Nushell runtime. Pin its official binary so
-          # contributors do not need the task runner in their global profile.
+          # KNOWLEDGE: The Nur release bundles its own Nushell runtime.
           nurVersion = "0.30.2+0.115.1";
           nurRelease =
             {
@@ -92,17 +82,12 @@
         {
           default = pkgs.mkShell {
             packages = [
-              # Biome checks the framework-free JavaScript and CSS without
-              # introducing a separate Node package graph.
               pkgs.biome
               pkgs.chromium
               pkgs.fontconfig
               pkgs.git
               pkgs.openssh
-              # GitHub CLI publishes release artifacts from the validated tag.
               pkgs.gh
-              # The standard output supplies hb-shape. The Cairo-enabled
-              # development output additionally supplies hb-view.
               pkgs.harfbuzz
               harfbuzzView
               pkgs.nixfmt-tree
@@ -111,11 +96,7 @@
               pkgs.osv-scanner
               pkgs.oxipng
               pkgs.prettier
-              # Process Compose hosts each worktree's headless Panoptor
-              # session; Nur remains the public task and control interface.
               nixpkgs-unstable.legacyPackages.${system}.process-compose
-              # The public site embeds only the glyphs used by its inscription
-              # and prose, but the build starts from the official SC face.
               pkgs.sarasa-gothic
               nixpkgs-unstable.legacyPackages.${system}.nu-lint
               nur
@@ -124,9 +105,8 @@
 
             UV_PYTHON_DOWNLOADS = "never";
 
-            # Hosted Ubuntu restricts user namespaces for binaries that lack an
-            # AppArmor profile. Attach only to the immutable browser executable
-            # used by the pinned wrapper, with no wildcard or setuid helper.
+            # KNOWLEDGE: Hosted Ubuntu restricts user namespaces. The profile must
+            # match the browser executable inside the wrapper.
             CHROMIUM_APPARMOR_PROFILE = pkgs.writeText "zhongdou-chromium.apparmor" ''
               abi <abi/4.0>,
               include <tunables/global>
@@ -136,8 +116,7 @@
               }
             '';
 
-            # Only pinned fonts and rendering rules may affect specimens.
-            # makeFontsConf also reads XDG fonts and host configuration files.
+            # KNOWLEDGE: makeFontsConf includes host rules and XDG fonts that can change specimens.
             FONTCONFIG_FILE = pkgs.writeText "zhongdou-fonts.conf" ''
               <?xml version="1.0"?>
               <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
@@ -164,14 +143,11 @@
               </fontconfig>
             '';
 
-            # Sarasa packages its regional faces in a TrueType Collection.
-            # tools/build_site.py selects the SC face at collection index 1.
             SARASA_REGULAR_TTC = "${pkgs.sarasa-gothic}/share/fonts/truetype/Sarasa-Regular.ttc";
 
             # no-bash-allow: nix develop evaluates shellHook through its required shell interface.
             shellHook = ''
-              # Keep stdout available for machine-readable task output such as
-              # `nur --quiet panoptor list --json`.
+              # KNOWLEDGE: Shell greetings on stdout corrupt machine-readable Nur output.
               echo "Zhongdou Sans dev shell ready: use 'nur --help' to list project tasks." >&2
             '';
           };

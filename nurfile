@@ -1,5 +1,4 @@
-# Small projects keep their complete command catalog at the stable root
-# entrypoint; split this into task modules only if the catalog grows.
+# Define Zhongdou Sans build, validation, publication, and Panoptor tasks.
 # nu-lint-ignore-file: dont_mix_different_effects, missing_output_type
 # nu-lint-ignore-file: print_and_return_data, unhandled_external_error
 
@@ -58,8 +57,7 @@ export def "nur setup" [] {
     let key_path = $directory | path join identity
     let hosts_path = $PROJECT_ROOT | path join tasks github_known_hosts
     let failure = try {
-        # Secrets copied from different platforms may have CRLF or omit the
-        # terminal newline required by OpenSSH's private-key parser.
+        # KNOWLEDGE: Copied keys may contain CRLF or lack OpenSSH's required final newline.
         let normalized_key = ($deploy_key | str replace --all "\r\n" "\n" | str trim --right --char "\n") + "\n"
         $normalized_key | save $key_path
         checked { ^chmod 600 $key_path }
@@ -67,7 +65,7 @@ export def "nur setup" [] {
         if $validation.exit_code != 0 {
             "LAYERER_DEPLOY_KEY must contain a valid, unencrypted SSH private key."
         } else {
-            # Git parses GIT_SSH_COMMAND through its own shell interface; quote paths literally.
+            # KNOWLEDGE: Git passes GIT_SSH_COMMAND through a shell. Quote each path literally.
             let quoted_key = "'" + ($key_path | str replace --all "'" "'\\''") + "'"
             let quoted_hosts = "'" + ($hosts_path | str replace --all "'" "'\\''") + "'"
             with-env {
@@ -201,7 +199,7 @@ export def "nur demo preview" [] {
     ^chromium $"file://($DEMO_PAGE)"
 }
 
-# Regenerate every image committed under images/.
+# Regenerate the README demo PNG and both title SVGs.
 export def "nur specimens render" [] {
     checked { ^nu $RENDER_DEMO_SCRIPT }
 }
@@ -382,7 +380,7 @@ export def "nur python check" [] {
 
 # Check copied convention implementations with tooling rules, outside application scopes.
 export def "nur tooling check" [] {
-    checked { ^uv run ruff check --isolated --select E4,E7,E9,F tools/tyrant_documentation tools/tyrant_domain_errors tools/tyrant_resource_ownership }
+    checked { ^uv run ruff check --isolated --select E4,E7,E9,F tools/tyrant_comments tools/tyrant_documentation tools/tyrant_domain_errors tools/tyrant_resource_ownership }
 }
 
 # Format maintained Markdown files with the shared Prettier configuration.
@@ -502,8 +500,6 @@ export def "nur specimens commit" [] {
     checked { ^nu tools/commit-demo.nu }
 }
 
-# Per-worktree Process Compose discovery and lifecycle control.
-
 const CONFIG_PATH = $PROJECT_ROOT | path join process-compose.yaml
 const PROJECT_NAME = "zhongdou-sans"
 const WORKTREE_PORT_BASE = 10000
@@ -546,8 +542,7 @@ def server-log-path []: nothing -> string {
 }
 
 def default-port []: nothing -> int {
-    # Derive every worktree's default from its absolute path instead of using a
-    # well-known main-worktree port that can collide with another project.
+    # KNOWLEDGE: Different worktrees can hash to the same port. Use --port on collision.
     let prefix = worktree-id | str substring 0..3 | into int --radix 16
     $WORKTREE_PORT_BASE + ($prefix mod $WORKTREE_PORT_SPAN)
 }

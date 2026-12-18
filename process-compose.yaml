@@ -9,8 +9,7 @@ shell:
   shell_command: nu
   shell_argument: --commands
 
-# Nur owns every command; Process Compose owns watches, logs, readiness, and
-# lifecycle for this worktree's persistent development topology.
+# DECLARATION: Keep commands in Nur and let Process Compose manage watches and readiness.
 processes:
   python_check:
     command: nur python check
