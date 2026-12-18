@@ -178,10 +178,20 @@ paintPath("row");
 const checkPunctuationGridLayout = () => {
   const grid = document.querySelector(".punctuation-weave");
   const gridRect = grid.getBoundingClientRect();
-  const cellWidth = grid.clientWidth / 9;
-  const cellHeight = grid.clientHeight / 9;
-  const originX = gridRect.left + grid.clientLeft;
-  const originY = gridRect.top + grid.clientTop;
+  const gridStyle = window.getComputedStyle(grid);
+  // The painted grid divides the content box into nine fractional cells.
+  const leftInset =
+    Number.parseFloat(gridStyle.borderLeftWidth) + Number.parseFloat(gridStyle.paddingLeft);
+  const rightInset =
+    Number.parseFloat(gridStyle.borderRightWidth) + Number.parseFloat(gridStyle.paddingRight);
+  const topInset =
+    Number.parseFloat(gridStyle.borderTopWidth) + Number.parseFloat(gridStyle.paddingTop);
+  const bottomInset =
+    Number.parseFloat(gridStyle.borderBottomWidth) + Number.parseFloat(gridStyle.paddingBottom);
+  const cellWidth = (gridRect.width - leftInset - rightInset) / 9;
+  const cellHeight = (gridRect.height - topInset - bottomInset) / 9;
+  const originX = gridRect.left + leftInset;
+  const originY = gridRect.top + topInset;
   const marks = [...grid.querySelectorAll("span")];
 
   if (marks.length !== 21) {
@@ -192,6 +202,7 @@ const checkPunctuationGridLayout = () => {
     const style = window.getComputedStyle(mark);
     const row = Number(style.getPropertyValue("--row"));
     const column = Number(style.getPropertyValue("--column"));
+    // Font geometry is checked separately; the range measures text-box placement.
     const textRange = document.createRange();
     textRange.selectNodeContents(mark);
     const textRect = textRange.getBoundingClientRect();
@@ -202,7 +213,7 @@ const checkPunctuationGridLayout = () => {
 
     if (Math.abs(actualX - expectedX) > 0.5 || Math.abs(actualY - expectedY) > 0.5) {
       throw new Error(
-        `Punctuation ink box ${mark.textContent} at (${row}, ${column}) misses its cell center: ` +
+        `Punctuation text box ${mark.textContent} at (${row}, ${column}) misses its cell center: ` +
           `actual (${actualX}, ${actualY}), expected (${expectedX}, ${expectedY})`,
       );
     }
@@ -247,10 +258,20 @@ const checkPlaygroundInteractions = () => {
   );
 };
 
-const query = new URLSearchParams(window.location.search);
-
-if (query.has("layout-test")) {
+const checkSiteLayout = async () => {
   try {
+    const [punctuationFonts, bodyFonts] = await Promise.all([
+      document.fonts.load('400 1em "Zhongdou Web"', "。⋯：？・！"),
+      document.fonts.load('400 1em "Sarasa Web"', "中豆"),
+    ]);
+    await document.fonts.ready;
+    if (
+      punctuationFonts.length === 0 ||
+      bodyFonts.length === 0 ||
+      [...punctuationFonts, ...bodyFonts].some((font) => font.status !== "loaded")
+    ) {
+      throw new Error("Required site webfonts did not load");
+    }
     checkPunctuationGridLayout();
     checkPlaygroundInteractions();
     document.documentElement.dataset.layoutCheck = "passed";
@@ -261,6 +282,12 @@ if (query.has("layout-test")) {
     document.documentElement.dataset.layoutError = error.message;
     console.error(error);
   }
+};
+
+const query = new URLSearchParams(window.location.search);
+
+if (query.has("layout-test")) {
+  checkSiteLayout();
 }
 
 if (query.get("visual-test") === "games") {

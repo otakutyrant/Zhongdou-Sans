@@ -1,5 +1,7 @@
 #!/usr/bin/env nu
 
+use chromium-environment.nu prepare-chromium-environment
+
 # Preserve native diagnostics and fail before consuming an incomplete generated artifact.
 def checked [command: closure] {
   let result = do $command | complete
@@ -35,11 +37,7 @@ def main [--output-dir: path] {
   # A fresh profile and font cache keep user preferences and cached font data
   # out of the render.
   let chromium_profile = (^mktemp -d --tmpdir "zhongdou-demo.XXXXXX" | str trim)
-  let cache = $chromium_profile | path join "cache"
-  let config = $chromium_profile | path join "config"
-  let data = $chromium_profile | path join "data"
-  let home = $chromium_profile | path join "home"
-  mkdir $cache $config $data $home
+  let render_env = (prepare-chromium-environment $chromium_profile)
   let demo_url = $"file://($demo_page)"
   let chromium_arguments = [
     "--headless=new"
@@ -60,15 +58,7 @@ def main [--output-dir: path] {
   ]
 
   try {
-    with-env {
-      HOME: $home
-      XDG_CACHE_HOME: $cache
-      XDG_CONFIG_HOME: $config
-      XDG_DATA_HOME: $data
-      FONTCONFIG_PATH: $config
-      FC_LANG: "zh-cn"
-      LC_ALL: "C.UTF-8"
-    } {
+    with-env $render_env {
       checked { ^chromium ...$chromium_arguments $demo_url }
     }
   } catch {|render_error|

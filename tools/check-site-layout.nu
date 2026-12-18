@@ -1,5 +1,7 @@
 #!/usr/bin/env nu
 
+use chromium-environment.nu prepare-chromium-environment
+
 # Render the built site in Chromium and require its in-page geometry audit.
 def main [] {
   let project_root = (^git rev-parse --show-toplevel | str trim)
@@ -12,6 +14,7 @@ def main [] {
   }
 
   let chromium_profile = (^mktemp -d --tmpdir "zhongdou-site-layout.XXXXXX" | str trim)
+  let render_env = (prepare-chromium-environment $chromium_profile)
   let site_url = $"file://($site_page)?layout-test=1"
   let chromium_arguments = [
     "--headless=new"
@@ -22,6 +25,7 @@ def main [] {
     "--disable-gpu"
     "--disable-sync"
     "--force-device-scale-factor=1"
+    "--lang=zh-CN"
     "--no-first-run"
     "--no-pings"
     "--run-all-compositor-stages-before-draw"
@@ -32,7 +36,7 @@ def main [] {
   ]
 
   let result = try {
-    ^chromium ...$chromium_arguments $site_url | complete
+    with-env $render_env { ^chromium ...$chromium_arguments $site_url | complete }
   } catch {|render_error|
     rm -r $chromium_profile
     error make { msg: $"Chromium could not check the site layout: ($render_error.msg)" }
@@ -77,6 +81,7 @@ def main [] {
       "--disable-sync"
       "--force-device-scale-factor=1"
       "--hide-scrollbars"
+      "--lang=zh-CN"
       "--no-first-run"
       "--no-pings"
       "--run-all-compositor-stages-before-draw"
@@ -85,7 +90,9 @@ def main [] {
       $"--window-size=($target.viewport)"
       $"--screenshot=($screenshot_path)"
     ]
-    let screenshot_result = (^chromium ...$screenshot_arguments $visual_url | complete)
+    let screenshot_result = (with-env $render_env {
+      ^chromium ...$screenshot_arguments $visual_url | complete
+    })
     if $screenshot_result.exit_code != 0 {
       rm -r $chromium_profile
       error make {
