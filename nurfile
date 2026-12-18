@@ -43,6 +43,7 @@ def markdown-files [] {
 # Install the locked Python runtime dependencies and development tools.
 export def "nur setup" [] {
     let deploy_key = $env.LAYERER_DEPLOY_KEY? | default ""
+    hide-env --ignore-errors LAYERER_DEPLOY_KEY
     if $deploy_key == "" {
         if ($env.GITHUB_ACTIONS? | default "false") == "true" {
             error make {msg: "Configure the read-only LAYERER_DEPLOY_KEY Actions secret before setup."}
@@ -56,27 +57,42 @@ export def "nur setup" [] {
     let directory = $created.stdout | str trim
     let key_path = $directory | path join identity
     let hosts_path = $PROJECT_ROOT | path join tasks github_known_hosts
-    try {
-        $deploy_key | save $key_path
+    let failure = try {
+        # Secrets copied from different platforms may have CRLF or omit the
+        # terminal newline required by OpenSSH's private-key parser.
+        let normalized_key = ($deploy_key | str replace --all "\r\n" "\n" | str trim --right --char "\n") + "\n"
+        $normalized_key | save $key_path
         checked { ^chmod 600 $key_path }
-        # Git parses GIT_SSH_COMMAND through its own shell interface; quote paths literally.
-        let quoted_key = "'" + ($key_path | str replace --all "'" "'\\''") + "'"
-        let quoted_hosts = "'" + ($hosts_path | str replace --all "'" "'\\''") + "'"
-        with-env {
-            GIT_SSH_COMMAND: $"ssh -i ($quoted_key) -o UserKnownHostsFile=($quoted_hosts) -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15"
-            GIT_CONFIG_COUNT: "1"
-            GIT_CONFIG_KEY_0: "url.ssh://git@github.com/otakutyrant/layerer.insteadOf"
-            GIT_CONFIG_VALUE_0: "https://github.com/otakutyrant/layerer"
-            GIT_TERMINAL_PROMPT: "0"
-        } {
-            hide-env LAYERER_DEPLOY_KEY
-            checked { ^uv sync --frozen }
+        let validation = ^ssh-keygen -y -P "" -f $key_path | complete
+        if $validation.exit_code != 0 {
+            "LAYERER_DEPLOY_KEY must contain a valid, unencrypted SSH private key."
+        } else {
+            # Git parses GIT_SSH_COMMAND through its own shell interface; quote paths literally.
+            let quoted_key = "'" + ($key_path | str replace --all "'" "'\\''") + "'"
+            let quoted_hosts = "'" + ($hosts_path | str replace --all "'" "'\\''") + "'"
+            with-env {
+                GIT_SSH_COMMAND: $"ssh -i ($quoted_key) -o UserKnownHostsFile=($quoted_hosts) -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15"
+                GIT_CONFIG_COUNT: "1"
+                GIT_CONFIG_KEY_0: "url.ssh://git@github.com/otakutyrant/layerer.insteadOf"
+                GIT_CONFIG_VALUE_0: "https://github.com/otakutyrant/layerer"
+                GIT_TERMINAL_PROMPT: "0"
+            } {
+                checked { ^uv sync --frozen }
+            }
+            null
         }
     } catch {
-        checked { ^rm -r -- $directory }
-        error make {msg: "Locked dependency installation failed; the temporary deploy key was removed."}
+        "Locked dependency installation failed."
     }
     checked { ^rm -r -- $directory }
+    if $failure != null {
+        error make {msg: $"($failure) The temporary deploy key was removed."}
+    }
+}
+
+# Exercise CI credential preparation and cleanup without contacting GitHub.
+export def "nur test layerer setup" [] {
+    checked { ^nu --no-config-file tasks/test_layerer_setup.nu }
 }
 
 # Check required standalone tools and the installed project environment; never install.
@@ -378,6 +394,7 @@ export def "nur package build" [] {
 # Keep the watch loop quick enough for continuous local feedback.
 export def "nur check fast" [] {
     nur nu check
+    nur test layerer setup
     nur tooling check
     nur markdown format-check
     nur python check
