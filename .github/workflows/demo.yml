@@ -29,6 +29,18 @@ jobs:
         shell: nix develop -c nu {0}
         run: nur ci chromium sandbox
 
+      - name: Verify hosted Chromium site and specimen rendering
+        shell: nix develop -c nu {0}
+        run: |
+          ^uv sync --frozen --no-dev
+          if $env.LAST_EXIT_CODE != 0 { exit $env.LAST_EXIT_CODE }
+          with-env { UV_NO_DEV: "1", UV_NO_SYNC: "1" } {
+            ^nur site check
+            if $env.LAST_EXIT_CODE != 0 { exit $env.LAST_EXIT_CODE }
+            ^nur specimens check
+            if $env.LAST_EXIT_CODE != 0 { exit $env.LAST_EXIT_CODE }
+          }
+
       - name: Install locked Python dependencies
         env:
           LAYERER_DEPLOY_KEY: ${{ secrets.LAYERER_DEPLOY_KEY }}
